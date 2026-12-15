@@ -4,8 +4,21 @@
 
 ## What Google verified
 
-Two live tests ran on 15 December 2026 UTC. The first checked file access through the
-local Google Cloud CLI. The second checked GitHub federation without reading files.
+On 15 December 2026 at 23:36 UTC, one [GitHub job](.github/workflows/google.yml) completed
+both checks. Google accepted the GitHub identity, then allowed the job to read only C-17.
+The owner had already downloaded both private objects and verified their contents.
+
+| Combined run · `f5a9a25` · Google Cloud SDK 594.0.1 | Result |
+| --- | --- |
+| Workload Identity Federation | The job obtained temporary access without a stored account key. |
+| `C-17.csv` | Exact byte match. |
+| `C-18.csv` | HTTP 403. No local copy was created. |
+| Cleanup | Removed the grant, both objects, bucket and temporary GitHub setting. |
+
+The lab's billing account was unlinked and the project was checked again at 23:37 UTC.
+The service account remains available for federation checks without storage access.
+
+### Separate checks on the same day
 
 | Test | Result |
 | --- | --- |
@@ -36,7 +49,7 @@ Azure and AWS have local CLI tests only.
    with `federation_only` selected. Check the exchange and cleanup steps. A skipped
    step provides no evidence of file access.
 
-## Check storage separately
+## Run the combined file check
 
 Prepare two synthetic objects named `C-17.csv` and `C-18.csv`. The first must contain
 `case,total\nC-17,17\n` with LF newlines. Verify both objects independently before the run.

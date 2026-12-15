@@ -4,9 +4,21 @@
 
 ## Wat Google heeft bevestigd
 
-Op 15 december 2026 UTC voerden we twee proeven uit. De eerste controleerde de
-bestandstoegang via de lokale Google Cloud CLI. De tweede testte de GitHub-federatie
-zonder bestanden te lezen.
+Op 15 december 2026 om 23:36 UTC doorliep één [GitHub-taak](.github/workflows/google.yml)
+beide controles. Google accepteerde de GitHub-identiteit en gaf de taak alleen toegang
+tot C-17. De eigenaar had beide besloten bestanden vooraf gedownload en gecontroleerd.
+
+| Gecombineerde proef · `f5a9a25` · Google Cloud SDK 594.0.1 | Resultaat |
+| --- | --- |
+| Workload Identity Federation | De taak kreeg tijdelijk toegang zonder opgeslagen accountsleutel. |
+| `C-17.csv` | De inhoud kwam byte voor byte overeen. |
+| `C-18.csv` | HTTP 403. Er ontstond geen lokale kopie. |
+| Opruimen | Leesrecht, beide bestanden, bucket en tijdelijke GitHub-instelling verwijderd. |
+
+Om 23:37 UTC hebben we de facturering ontkoppeld en dit op het project gecontroleerd.
+Het serviceaccount blijft beschikbaar voor federatieproeven zonder opslagrechten.
+
+### Afzonderlijke controles op dezelfde dag
 
 | Proef | Resultaat |
 | --- | --- |
@@ -38,7 +50,7 @@ Voor Azure en AWS hebben we alleen de CLI lokaal getest.
    met `federation_only` aangevinkt. Controleer de uitwisseling en het opruimen.
    Een overgeslagen bestandscontrole bewijst geen leesrecht.
 
-## De opslag apart controleren
+## De gecombineerde bestandsproef uitvoeren
 
 Maak twee besloten testbestanden `C-17.csv` en `C-18.csv`. Het eerste bevat
 `case,total\nC-17,17\n` met LF-regeleinden. Controleer vooraf beide bestanden.

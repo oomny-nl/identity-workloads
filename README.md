@@ -47,9 +47,9 @@ Use `FORMAT=json make demo` for one JSON record per step. Unexpected outcomes st
 
 ## Google Cloud results
 
-Google accepted a GitHub Actions identity from the approved workflow and rejected a different
-workflow path. In a separate storage test, the reader could open only C-17. After expiry
-or early revocation, Google denied both files.
+The GitHub Actions job used a temporary grant to read C-17. The contents
+matched exactly. Google Cloud Storage refused C-18 with HTTP 403. Separate tests
+confirmed that both files became inaccessible after expiry or early revocation.
 
 [See the measurements and repeat the checks](CLOUD.md)
 

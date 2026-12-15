@@ -47,9 +47,9 @@ Met `FORMAT=json make demo` krijg je één JSON-regel per stap. Een onverwachte 
 
 ## Resultaten in Google Cloud
 
-Google accepteerde de GitHub-identiteit bij het goedgekeurde workflowpad en weigerde de
-aanvraag bij een afwijkend pad. In een aparte opslagproef kon de lezer alleen C-17 openen.
-Na afloop van de termijn of eerdere intrekking weigerde Google beide bestanden.
+De GitHub-taak las C-17 met een tijdelijk leesrecht. De inhoud klopte exact.
+Google Cloud Storage weigerde C-18 met HTTP 403. In aparte proeven waren beide bestanden
+onbereikbaar nadat het recht was verlopen of eerder was ingetrokken.
 
 [Bekijk de metingen en herhaal de controles](CLOUD.nl.md)
 
