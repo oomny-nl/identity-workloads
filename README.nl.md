@@ -1,4 +1,4 @@
-![Oomny · Workloadidentiteiten](assets/cover.nl.svg)
+![Lindevoort · Workloadidentiteiten](assets/cover.nl.svg)
 
 # Welk rapport mag de taak lezen?
 

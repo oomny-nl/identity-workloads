@@ -1,4 +1,4 @@
-![Oomny · Workload identities](assets/cover.en.svg)
+![Lindevoort · Workload identities](assets/cover.en.svg)
 
 # Which report can the job read?
 
