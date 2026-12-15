@@ -1,0 +1,7 @@
+*
+!*.py
+!pyproject.toml
+!*.json
+!*.rego
+!requirements.lock
+!tests/

@@ -1,0 +1,45 @@
+name: Check synthetic reports
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Preconfigured lab
+        type: choice
+        required: true
+        options: [azure, aws, google]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  read:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.platform }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: inputs.platform == 'azure'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ vars.CLIENT_ID }}
+          tenant-id: ${{ vars.TENANT_ID }}
+          subscription-id: ${{ vars.SUBSCRIPTION_ID }}
+      - if: inputs.platform == 'aws'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: ${{ vars.ROLE_ARN }}
+          aws-region: ${{ vars.REGION }}
+      - if: inputs.platform == 'google'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.PROVIDER }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+      - if: inputs.platform == 'google'
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+      - name: Verify the assigned file and the boundary
+        env:
+          LAB_STORE: ${{ vars.LAB_STORE }}
+          PLATFORM: ${{ inputs.platform }}
+        run: python cloud.py

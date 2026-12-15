@@ -1,0 +1,48 @@
+# Eén taak, één rapport
+
+[English](README.md)
+
+Een achtergrondtaak leest een fictief CSV-bestand. De hash moet kloppen. Een ander rapport, een taak zonder eigenaar en een verlopen of ingetrokken recht leiden elk tot een weigering.
+
+## Zelf uitvoeren
+
+```sh
+make demo LANGUAGE=nl
+make test
+make down
+```
+
+Vereist Docker Compose en Make. De eerste build downloadt images en pakketten. Alle scenario’s gebruiken fictieve gegevens.
+
+## Architectuur en grenzen
+
+```mermaid
+flowchart LR
+    A["Keycloak"] --> B["rapporttaak"] --> C["OpenFGA"] --> D["tijdelijke bestanden"]
+```
+
+De inventaris en de klok zijn testgegevens. De lezer controleert de eigenaar en een tijdgebonden relatie. De applicatie handhaaft de bestandstoegang. Lokaal is geen cloudlogin nodig.
+
+Keycloak gebruikt lokale serviceaccounts als testidentiteiten, ook voor menselijke rollen. De democontainer vertrouwt de volledige testrealm.
+
+## Lokale testresultaten
+
+De lokale run leverde 20 geslaagde tests en de volgende uitkomsten op.
+
+```text
+01  JA     Toegewezen rapport verwerkt.
+02  NEE    Een tweede rapport valt buiten de opdracht.
+03  NEE    Eigenaar ontbreekt. Herbeoordeling nodig.
+04  NEE    De toegangstermijn is voorbij.
+05  NEE    Ook binnen de termijn werkt intrekking.
+```
+
+Met `FORMAT=json make demo` krijg je één JSON-regel per stap. Een onverwachte uitkomst stopt de demo. `make down` verwijdert de lokale demo-omgeving.
+
+## Nog niet gevalideerd
+
+Azure Blob Storage, AWS S3, Google Cloud Storage, Kubernetes, SPIFFE/SPIRE, OpenBao.
+
+[Cloudtest en vereisten](CLOUD.nl.md)
+
+IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)

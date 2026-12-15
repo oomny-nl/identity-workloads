@@ -1,0 +1,55 @@
+services:
+  seed:
+    build: .
+    user: "0:0"
+    command: ["python", "principals.py"]
+    volumes: ["realm:/realm"]
+    network_mode: none
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:3879c623248408de29a5303178b5816c77e8dfef3890c361f8c0bbeaa979ba3b
+    command: ["start-dev", "--import-realm", "--health-enabled=true"]
+    networks: [lab]
+    volumes: ["realm:/opt/keycloak/data/import:ro"]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 3s
+      timeout: 5s
+      retries: 60
+  lab:
+    build: .
+    volumes: ["realm:/realm:ro"]
+    environment:
+      - LANGUAGE
+      - TRACE_ID
+      - FORMAT
+    networks: [lab]
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      fga:
+        condition: service_healthy
+  fga:
+    image: openfga/openfga:v1.22.0@sha256:9cf9a20af32a40434cd3a788c429879439ee9ea9abf65c9c200ee17cd43f769e
+    command: ["run"]
+    environment:
+      OPENFGA_DATASTORE_ENGINE: memory
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=fga:8081"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+    networks: [lab]
+networks:
+  lab:
+    internal: true
+volumes:
+  realm:
