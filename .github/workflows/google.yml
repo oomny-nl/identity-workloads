@@ -1,0 +1,88 @@
+name: Check Google federation and reports
+on:
+  workflow_dispatch:
+    inputs:
+      federation_only:
+        description: Check federation only and skip storage
+        type: boolean
+        default: true
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  google:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: google
+    timeout-minutes: 5
+    steps:
+      - if: '!inputs.federation_only'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Request a GitHub identity for the Google lab
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          PROVIDER: ${{ secrets.PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.SERVICE_ACCOUNT }}
+        with:
+          script: |
+            const fs = require('node:fs')
+            const { PROVIDER, SERVICE_ACCOUNT, RUNNER_TEMP } = process.env
+            if (!PROVIDER || !SERVICE_ACCOUNT) {
+              throw new Error('Set PROVIDER and SERVICE_ACCOUNT in the google environment')
+            }
+            const dir = fs.mkdtempSync(RUNNER_TEMP + '/google-lab-')
+            core.exportVariable('GOOGLE_LAB_DIR', dir)
+            const id = await core.getIDToken('https://iam.googleapis.com/' + PROVIDER)
+            fs.writeFileSync(dir + '/identity', id, { mode: 0o600, flag: 'wx' })
+      - name: Verify the Google service account exchange
+        env:
+          PROVIDER: ${{ secrets.PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.SERVICE_ACCOUNT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          config="$GOOGLE_LAB_DIR/config.json"
+          gcloud iam workload-identity-pools create-cred-config "$PROVIDER" \
+            --service-account="$SERVICE_ACCOUNT" --service-account-token-lifetime-seconds=600 \
+            --credential-source-file="$GOOGLE_LAB_DIR/identity" --output-file="$config"
+          export CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE="$config"
+          bytes=$(gcloud auth print-access-token | wc -c)
+          test "$bytes" -gt 1
+          version=$(gcloud version | awk '/^Google Cloud SDK / {print $4}')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=$config" >> "$GITHUB_ENV"
+          echo "Google Cloud SDK $version · exchange verified"
+          {
+            echo '### Google Cloud · service account exchange verified'
+            printf 'UTC %s · Google Cloud SDK %s\n\n' "$(date -u +%FT%TZ)" "$version"
+            printf 'Commit %s · Run %s · Attempt %s\n\n' \
+              "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            echo 'This step verifies federation. Only a file check can prove storage access.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify Google Storage file access
+        if: '!inputs.federation_only'
+        env:
+          LAB_STORE: ${{ secrets.LAB_STORE }}
+          PLATFORM: google
+        shell: bash
+        run: |
+          set -euo pipefail
+          python cloud.py
+          {
+            echo '### Google Cloud Storage'
+            echo '- C-17.csv · read and content verified'
+            echo '- C-18.csv · access denied'
+            echo 'Expiry and revocation require separate tests.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove temporary Google credentials
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${GOOGLE_LAB_DIR:-}" ]]; then
+            rm -f "$GOOGLE_LAB_DIR/identity" "$GOOGLE_LAB_DIR/config.json"
+            rmdir "$GOOGLE_LAB_DIR"
+          fi
