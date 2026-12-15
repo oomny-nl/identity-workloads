@@ -2,25 +2,63 @@
 
 [English](CLOUD.md)
 
-**Geïmplementeerd, nog niet uitgevoerd bij een leverancier.** De lokale tests bootsen de cloud-CLI na.
-De handmatige workflow leest bestaande bestanden in een afzonderlijk lab. Hij maakt geen infrastructuur.
-De controle gaat over bestandstoegang. Vervaldatum en intrekking vragen een aparte cloudmeting.
+## Wat Google heeft bevestigd
+
+Op 15 december 2026 UTC voerden we twee proeven uit. De eerste controleerde de
+bestandstoegang via de lokale Google Cloud CLI. De tweede testte de GitHub-federatie
+zonder bestanden te lezen.
+
+| Proef | Resultaat |
+| --- | --- |
+| Opslag · SDK 595.0.0 · `2920a74` | Beide bestanden bestonden en gaven vooraf 403. |
+| Actief leesrecht | De inhoud van C-17 klopte exact. C-18 gaf 403. |
+| Verlopen en ingetrokken | Beide bestanden gaven na elk van de twee proeven 403. |
+| Federatie · SDK 594.0.1 · `4b381c1` | Google weigerde een afwijkend workflowpad. |
+| Goedgekeurd pad | Google weigerde de eerste aanvraag. De herhaling slaagde met hetzelfde beleid. |
+
+Voor Azure en AWS hebben we alleen de CLI lokaal getest.
+
+## De GitHub-identiteit controleren
+
+1. Gebruik een besloten labrepository. Maak een eigen
+   [Google OIDC-provider][wif]
+   voor `https://token.actions.githubusercontent.com`. Koppel `google.subject=assertion.sub`
+   en `attribute.repository_id=assertion.repository_id`.
+2. Controleer de numerieke ID's van eigenaar, repository en uitvoerder, de repositorynaam
+   en de besloten zichtbaarheid. Vereis `workflow_dispatch`, `refs/heads/main`, omgeving
+   `google` en precies `OWNER/REPO/.github/workflows/google.yml@refs/heads/main` als
+   `workflow_ref`. Bij publicatie stopt de toegang tot dit besloten lab.
+3. Geef alleen de identiteiten met deze repository-ID in de pool de rol
+   `roles/iam.workloadIdentityUser` op één serviceaccount zonder eigen sleutel.
+   Voor deze controle zijn geen opslagrechten nodig.
+4. Sla in de GitHub-omgeving `google` de volledige providernaam op in `PROVIDER` en het
+   e-mailadres van het serviceaccount in `SERVICE_ACCOUNT`. Gebruik omgevingsgeheimen
+   om beide waarden in de logboeken af te schermen. Upload nooit een accountsleutel.
+5. Start [Check Google federation and reports](.github/workflows/google.yml) op `main`
+   met `federation_only` aangevinkt. Controleer de uitwisseling en het opruimen.
+   Een overgeslagen bestandscontrole bewijst geen leesrecht.
+
+## De opslag apart controleren
 
 Maak twee besloten testbestanden `C-17.csv` en `C-18.csv`. Het eerste bevat
 `case,total\nC-17,17\n` met LF-regeleinden. Controleer vooraf beide bestanden.
 Geef de workflow uitsluitend leesrecht op C-17. Kies als opslagnaam iamlab gevolgd door 3 tot 18 kleine
 letters of cijfers. Gebruik in Azure de container reports, in AWS en Google de hoofdmap van de bucket.
 
-| GitHub-omgeving | OIDC | Omgevingsvariabelen |
+| GitHub-omgeving | OIDC | GitHub-instellingen |
 | --- | --- | --- |
 | azure | Federatieve identiteit | CLIENT_ID, TENANT_ID, SUBSCRIPTION_ID, LAB_STORE |
 | aws | IAM-rol | ROLE_ARN, REGION, LAB_STORE |
-| google | Workload Identity Federation | PROVIDER, SERVICE_ACCOUNT, LAB_STORE |
+| google | Workload Identity Federation | Geheimen PROVIDER, SERVICE_ACCOUNT, LAB_STORE |
 
 Beperk de koppeling tot deze repository en de gekozen omgeving. Laat alleen main toe.
-Controleer eerst kosten en rechten. Start via **Actions → Check synthetic reports → Run workflow**.
+Controleer eerst kosten en rechten. Vul voor Google de bucketnaam in bij `LAB_STORE`
+en vink `federation_only` uit. Gebruik voor AWS en Azure **Check synthetic reports**
+met omgevingsvariabelen. Controleer of de repository de aanmeldactie van de leverancier toestaat.
 Bewaar de link naar de geslaagde uitvoering en de samenvatting. Die vermeldt het platform,
 de CLI-versie, de UTC-tijd, de commit, het uitvoeringsnummer, de poging en beide beslissingen.
 Accountnamen en opslaglocaties blijven buiten de samenvatting. Een ontbrekend bestand, een
 onverwacht antwoord of onjuiste inhoud laat de controle falen. Houd ruwe logboeken privé.
 Meet het verlopen en intrekken van rechten apart. Verwijder testrechten en bestanden na afloop.
+
+[wif]: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines

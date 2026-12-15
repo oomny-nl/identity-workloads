@@ -2,9 +2,41 @@
 
 [ Nederlands ](CLOUD.nl.md)
 
-**Implemented, no provider run yet.** The local tests replace only the cloud CLI boundary.
-The manual workflow reads existing objects in an isolated sandbox. It creates no resources.
-A successful provider check covers the file boundary, not expiry or deprovisioning.
+## What Google verified
+
+Two live tests ran on 15 December 2026 UTC. The first checked file access through the
+local Google Cloud CLI. The second checked GitHub federation without reading files.
+
+| Test | Result |
+| --- | --- |
+| Storage · SDK 595.0.0 · `2920a74` | Both objects existed. Both returned 403 before the grant. |
+| Active grant | C-17 matched the expected bytes. C-18 returned 403. |
+| Expiry and early revocation | Both files returned 403 after each event. |
+| Federation · SDK 594.0.1 · `4b381c1` | Google rejected the mismatched workflow path. |
+| Approved path | Google denied the first exchange. The same policy allowed the next one. |
+
+Azure and AWS have local CLI tests only.
+
+## Repeat the GitHub identity check
+
+1. Use a private lab repository. Configure a dedicated
+   [Google OIDC provider][wif]
+   for `https://token.actions.githubusercontent.com`. Map `google.subject=assertion.sub`
+   and `attribute.repository_id=assertion.repository_id`.
+2. Match the numeric owner, repository and operator IDs, repository name and private visibility.
+   Require `workflow_dispatch`, `refs/heads/main`, environment `google` and the exact
+   `workflow_ref` of `OWNER/REPO/.github/workflows/google.yml@refs/heads/main`.
+   Publishing the repository will stop this private lab from authenticating.
+3. Give the pool's repository ID principal set `roles/iam.workloadIdentityUser` on one
+   keyless service account. This check needs no storage grants.
+4. In GitHub's `google` environment, store the full provider resource name in `PROVIDER`
+   and the service account email in `SERVICE_ACCOUNT`. Use environment secrets to mask
+   both identifiers in logs. Never upload a service account key.
+5. Run [Check Google federation and reports](.github/workflows/google.yml) on `main`
+   with `federation_only` selected. Check the exchange and cleanup steps. A skipped
+   step provides no evidence of file access.
+
+## Check storage separately
 
 Prepare two synthetic objects named `C-17.csv` and `C-18.csv`. The first must contain
 `case,total\nC-17,17\n` with LF newlines. Verify both objects independently before the run.
@@ -12,16 +44,20 @@ Grant the workflow identity read access to C-17 only. Use a store named iamlab p
 18 lowercase letters or digits. Use the reports container on Azure. Use the bucket root on
 AWS or Google. Keep the two fixtures private.
 
-| GitHub environment | OIDC setup | Environment variables |
+| GitHub environment | OIDC setup | GitHub configuration |
 | --- | --- | --- |
 | azure | [Federated identity](https://learn.microsoft.com/entra/workload-id/workload-identity-federation) | CLIENT_ID, TENANT_ID, SUBSCRIPTION_ID, LAB_STORE |
 | aws | [IAM role](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) | ROLE_ARN, REGION, LAB_STORE |
-| google | [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) | PROVIDER, SERVICE_ACCOUNT, LAB_STORE |
+| google | Workload Identity Federation | Secrets PROVIDER, SERVICE_ACCOUNT, LAB_STORE |
 
 Bind federation to this repository and the selected environment. Restrict deployments to main.
-After confirming cost limits and permissions, select **Actions → Check synthetic reports → Run workflow**.
+Check cost limits and permissions first. For Google, set `LAB_STORE` to the bucket name
+and clear `federation_only`. For AWS or Azure, run **Check synthetic reports** with
+environment variables and verify that the repository permits the provider's login action.
 Keep the link to the successful run and its summary. The summary records the platform, CLI
 version, UTC time, commit, run, attempt and both file decisions. It omits account and storage
 names. A missing file, unexpected response or wrong content fails the check. Keep raw logs private.
 Verify expiry and revocation separately before making claims about them. Remove the fixture
 permissions and files when the lab ends.
+
+[wif]: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines

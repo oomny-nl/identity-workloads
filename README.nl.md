@@ -45,10 +45,16 @@ De lokale run leverde 21 geslaagde tests en de volgende uitkomsten op.
 
 Met `FORMAT=json make demo` krijg je één JSON-regel per stap. Een onverwachte uitkomst stopt de demo. `make down` verwijdert de lokale demo-omgeving.
 
+## Resultaten in Google Cloud
+
+Google accepteerde de GitHub-identiteit bij het goedgekeurde workflowpad en weigerde de
+aanvraag bij een afwijkend pad. In een aparte opslagproef kon de lezer alleen C-17 openen.
+Na afloop van de termijn of eerdere intrekking weigerde Google beide bestanden.
+
+[Bekijk de metingen en herhaal de controles](CLOUD.nl.md)
+
 ## Nog niet gevalideerd
 
-Azure Blob Storage, AWS S3, Google Cloud Storage, Kubernetes, SPIFFE/SPIRE, OpenBao.
-
-[Cloudtest en vereisten](CLOUD.nl.md)
+Azure Blob Storage, AWS S3, Kubernetes, SPIFFE/SPIRE, OpenBao.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)

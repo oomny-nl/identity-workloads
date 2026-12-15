@@ -45,10 +45,16 @@ The local run passed 21 tests and produced these decisions.
 
 Use `FORMAT=json make demo` for one JSON record per step. Unexpected outcomes stop the demo. `make down` removes the disposable lab.
 
+## Google Cloud results
+
+Google accepted a GitHub Actions identity from the approved workflow and rejected a different
+workflow path. In a separate storage test, the reader could open only C-17. After expiry
+or early revocation, Google denied both files.
+
+[See the measurements and repeat the checks](CLOUD.md)
+
 ## Untested integrations
 
-Azure Blob Storage, AWS S3, Google Cloud Storage, Kubernetes, SPIFFE/SPIRE, OpenBao.
-
-[Cloud test and prerequisites](CLOUD.md)
+Azure Blob Storage, AWS S3, Kubernetes, SPIFFE/SPIRE, OpenBao.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)
