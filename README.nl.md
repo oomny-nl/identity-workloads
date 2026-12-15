@@ -2,7 +2,12 @@
 
 [English](README.md)
 
+[Bekijk de lokale proef · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/identity-workloads.nl.mp4)
+· [Lees de stappen](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/identity-workloads.nl.json)
+
 Een achtergrondtaak leest een fictief CSV-bestand. De hash moet kloppen. Een ander rapport, een taak zonder eigenaar en een verlopen of ingetrokken recht leiden elk tot een weigering.
+
+![De stappen van de lokale proef · identity-workloads](walkthrough.nl.gif)
 
 ## Zelf uitvoeren
 

@@ -2,7 +2,12 @@
 
 [Nederlands](README.nl.md)
 
+[Watch the local replay · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/identity-workloads.en.mp4)
+· [Read the transcript](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/identity-workloads.en.json)
+
 A reporting job reads a synthetic CSV. The file hash must match. A second report, an ownerless job and an expired or withdrawn grant each produce a refusal.
+
+![Local outcomes in order · identity-workloads](walkthrough.en.gif)
 
 ## Run the case
 
