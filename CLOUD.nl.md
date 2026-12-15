@@ -19,5 +19,8 @@ letters of cijfers. Gebruik in Azure de container reports, in AWS en Google de h
 
 Beperk de koppeling tot deze repository en de gekozen omgeving. Laat alleen main toe.
 Controleer eerst kosten en rechten. Start via **Actions → Check synthetic reports → Run workflow**.
-Leg datum en revisie van de run vast. Een ontbrekend bestand, een onverwacht antwoord of onjuiste
-inhoud laat de controle falen. Verwijder testrechten en bestanden na afloop.
+Bewaar de link naar de geslaagde uitvoering en de samenvatting. Die vermeldt het platform,
+de CLI-versie, de UTC-tijd, de commit, het uitvoeringsnummer, de poging en beide beslissingen.
+Accountnamen en opslaglocaties blijven buiten de samenvatting. Een ontbrekend bestand, een
+onverwacht antwoord of onjuiste inhoud laat de controle falen. Houd ruwe logboeken privé.
+Meet het verlopen en intrekken van rechten apart. Verwijder testrechten en bestanden na afloop.

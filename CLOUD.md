@@ -20,5 +20,8 @@ AWS or Google. Keep the two fixtures private.
 
 Bind federation to this repository and the selected environment. Restrict deployments to main.
 After confirming cost limits and permissions, select **Actions → Check synthetic reports → Run workflow**.
-Use the run's revision and date for the evidence record. A missing file, unexpected response or wrong
-content fails the check. Remove the fixture permissions and files when the lab ends.
+Keep the link to the successful run and its summary. The summary records the platform, CLI
+version, UTC time, commit, run, attempt and both file decisions. It omits account and storage
+names. A missing file, unexpected response or wrong content fails the check. Keep raw logs private.
+Verify expiry and revocation separately before making claims about them. Remove the fixture
+permissions and files when the lab ends.

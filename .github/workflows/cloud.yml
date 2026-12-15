@@ -43,3 +43,27 @@ jobs:
           LAB_STORE: ${{ vars.LAB_STORE }}
           PLATFORM: ${{ inputs.platform }}
         run: python cloud.py
+      - name: Record verified file decisions
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PLATFORM" in
+            azure) version=$(az version --query '"azure-cli"' -o tsv) ;;
+            aws) version=$(aws --version | awk -F'[/ ]' '$1 == "aws-cli" {print $2}') ;;
+            google) version=$(gcloud version | awk '/^Google Cloud SDK / {print $4}') ;;
+            *) exit 1 ;;
+          esac
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Cannot record CLI version. Check the installed CLI and repeat the run.' >&2
+            exit 1
+          fi
+          {
+            printf '### Synthetic report check · %s\n\n' "$PLATFORM"
+            printf 'UTC %s · CLI %s\n\n' "$(date -u +%FT%TZ)" "$version"
+            printf 'Commit %s · Run %s · Attempt %s\n\n' \
+              "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf '%s\n' '- C-17.csv · read and content verified' '- C-18.csv · access denied'
+            printf '\nExpiry and revocation require separate tests.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
