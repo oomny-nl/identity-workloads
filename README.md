@@ -32,7 +32,7 @@ Keycloak service accounts stand in for the actors, including people. The demo co
 
 ## Local test results
 
-The local run passed 20 tests and produced these decisions.
+The local run passed 21 tests and produced these decisions.
 
 ```text
 01  ALLOW  Assigned report processed.

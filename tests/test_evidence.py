@@ -26,3 +26,18 @@ def test_invalid_trace(monkeypatch):
     monkeypatch.setenv("TRACE_ID", "untrusted")
     with pytest.raises(ValueError):
         Evidence("demo")
+
+
+def test_localized_summary(monkeypatch, capsys):
+    monkeypatch.delenv("FORMAT", raising=False)
+    monkeypatch.delenv("TRACE_ID", raising=False)
+    decision = Decision("agent", "write_note", "file", False, "review_required")
+    for language, expected in (("nl", "01  NEE    Geweigerd."), ("en", "01  DENY   Denied.")):
+        monkeypatch.setenv("LANGUAGE", language)
+        Evidence("demo").record(decision, False, "Denied.", "Geweigerd.")
+        lines = capsys.readouterr().out.splitlines()
+        assert lines[0] == expected
+        if language == "nl":
+            assert lines == [expected]
+        else:
+            assert "review_required" in lines[1]

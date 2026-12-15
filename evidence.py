@@ -41,4 +41,5 @@ class Evidence:
         dutch = self.language == "nl"
         verdict = ("NEE", "JA") if dutch else ("DENY", "ALLOW")
         print(f"{self.count:02}  {verdict[result.allowed]:5}  {nl if dutch else en}")
-        print(f"           {result.actor} / {result.task} / {result.resource} / {result.rule}")
+        if not dutch:
+            print(f"           {result.actor} / {result.task} / {result.resource} / {result.rule}")
