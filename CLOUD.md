@@ -74,7 +74,7 @@ at commit `e19c5ec`, both jobs ran the [same check](aws_federation.py) in `eu-no
 | 18:46:14 | Reusable workflow | `GetCallerIdentity` confirmed the expected role and session. |
 | 18:46:29 | Direct job | `AssumeRoleWithWebIdentity` returned `AccessDenied`. |
 
-The check requests 900 seconds. It does not measure expiry or read S3 objects.
+This run requested 900 seconds. It did not measure expiry or read S3 objects.
 A timeout, a missing role reference or an invalid token fails the check.
 
 ### Repeat the AWS check
@@ -95,6 +95,10 @@ A timeout, a missing role reference or an invalid token fails the check.
    [reusable workflow](.github/workflows/aws-identity.yml). No AWS access key is needed.
 5. Run **Verify AWS federation** manually from `main` as the designated user.
    Verify both results in the job logs. A skipped job provides no evidence.
+6. To check expiry, select `measure_expiry`. The job keeps the same credentials
+   in memory and repeats `GetCallerIdentity` about one minute before and one minute
+   after the expiry time returned by STS. Only `ExpiredToken` passes the last check.
+   Allow about 16 minutes on a standard runner. This check makes no S3 requests.
 
 | Key | Required value |
 | --- | --- |

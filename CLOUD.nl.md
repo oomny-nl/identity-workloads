@@ -75,7 +75,7 @@ in `eu-north-1`.
 | 18:46:14 | Herbruikbare workflow | `GetCallerIdentity` bevestigde de verwachte rol en sessie. |
 | 18:46:29 | Rechtstreekse taak | `AssumeRoleWithWebIdentity` gaf `AccessDenied`. |
 
-De taak vraagt 900 seconden aan. De proef meet geen vervaltijd en leest geen
+De taak vroeg 900 seconden aan. Deze proef mat geen vervaltijd en las geen
 S3-objecten. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt de proef.
 
 ### De AWS-proef herhalen
@@ -96,6 +96,11 @@ S3-objecten. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt
    Er is geen vaste AWS-toegangssleutel nodig.
 5. Start als aangewezen gebruiker **Verify AWS federation** handmatig op `main`.
    Controleer beide resultaten in de logboeken. Een overgeslagen taak telt niet mee.
+6. Vink voor de vervalproef `measure_expiry` aan. De taak bewaart dezelfde
+   sessiegegevens in het werkgeheugen en herhaalt `GetCallerIdentity` ongeveer
+   een minuut vóór en na het door STS opgegeven vervaltijdstip. Alleen
+   `ExpiredToken` telt als bewijs. De proef duurt ongeveer 16 minuten op een
+   standaardrunner en doet geen S3-aanvragen.
 
 | Sleutel | Vereiste waarde |
 | --- | --- |

@@ -12,7 +12,8 @@ runs:
           const jwt = await core.getIDToken('sts.amazonaws.com')
           const result = require('node:child_process').spawnSync(
             'python3', ['-I', 'aws_federation.py'], {
-              input: jwt, encoding: 'utf8', timeout: 90000,
+              input: jwt, encoding: 'utf8',
+              timeout: process.env.EXPECTED === 'expiry' ? 1110000 : 90000,
               env: {
                 PATH: process.env.PATH,
                 EXPECTED: process.env.EXPECTED,

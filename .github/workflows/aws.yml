@@ -1,5 +1,11 @@
 name: Verify AWS federation
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      measure_expiry:
+        description: Check one STS session before and after expiry (about 16 minutes)
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write
@@ -12,6 +18,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.workflow_ref == format('{0}/.github/workflows/aws.yml@refs/heads/main', github.repository)
     uses: ./.github/workflows/aws-identity.yml
+    with:
+      measure_expiry: ${{ inputs.measure_expiry }}
     secrets:
       FEDERATION_ROLE_ARN: ${{ secrets.FEDERATION_ROLE_ARN }}
 
