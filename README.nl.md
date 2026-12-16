@@ -33,7 +33,7 @@ Keycloak gebruikt lokale serviceaccounts als testidentiteiten, ook voor menselij
 
 ## Lokale testresultaten
 
-De lokale run leverde 21 geslaagde tests en de volgende uitkomsten op.
+Alle 29 lokale tests slaagden. De demo gaf de volgende uitkomsten.
 
 ```text
 01  JA     Toegewezen rapport verwerkt.
@@ -50,6 +50,13 @@ Met `FORMAT=json make demo` krijg je één JSON-regel per stap. Een onverwachte 
 De GitHub-taak las C-17 met een tijdelijk leesrecht. De inhoud klopte exact.
 Google Cloud Storage weigerde C-18 met HTTP 403. In aparte proeven waren beide bestanden
 onbereikbaar nadat het recht was verlopen of eerder was ingetrokken.
+
+## AWS IAM-simulatie
+
+De AWS-simulator beoordeelde dezelfde twee rapporten in vijf situaties. C-17 was
+leesbaar op het begintijdstip en geweigerd op het eindtijdstip. Een expliciete
+weigering blokkeerde de toegang ook binnen die periode. C-18 werd alle vijf keer
+geweigerd. De simulator deed geen S3-aanvragen.
 
 [Bekijk de metingen en herhaal de controles](CLOUD.nl.md)
 

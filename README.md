@@ -33,7 +33,7 @@ Keycloak service accounts stand in for the actors, including people. The demo co
 
 ## Local test results
 
-The local run passed 21 tests and produced these decisions.
+The local run passed 29 tests. The demo produced these decisions.
 
 ```text
 01  ALLOW  Assigned report processed.
@@ -50,6 +50,13 @@ Use `FORMAT=json make demo` for one JSON record per step. Unexpected outcomes st
 The GitHub Actions job used a temporary grant to read C-17. The contents
 matched exactly. Google Cloud Storage refused C-18 with HTTP 403. Separate tests
 confirmed that both files became inaccessible after expiry or early revocation.
+
+## AWS IAM simulation
+
+The AWS simulator evaluated the same two reports at five points or policy states.
+C-17 was readable at the start of the window and denied at its end. An explicit deny
+blocked access even during the window. All five evaluations denied C-18.
+The simulator made no S3 requests.
 
 [See the measurements and repeat the checks](CLOUD.md)
 

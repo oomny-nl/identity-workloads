@@ -28,7 +28,31 @@ The service account remains available for federation checks without storage acce
 | Federation · SDK 594.0.1 · `4b381c1` | Google rejected the mismatched workflow path. |
 | Approved path | Google denied the first exchange. The same policy allowed the next one. |
 
-Azure and AWS have local CLI tests only.
+## AWS IAM policy simulation
+
+On 15 December 2026 UTC, AWS CLI 2.44.0 sent five synthetic cases to the
+[AWS IAM policy simulator][iam]. The policy permits `s3:GetObject` for one object
+from 10:00 up to, but excluding, 10:10. The clock values below are test inputs.
+
+| Simulated time (UTC) | C-17 | C-18 |
+| --- | --- | --- |
+| 09:59:59 | implicitDeny | implicitDeny |
+| 10:00:00 | allowed | implicitDeny |
+| 10:05:00 | allowed | implicitDeny |
+| 10:05:00 with an explicit deny | explicitDeny | implicitDeny |
+| 10:10:00 | implicitDeny | implicitDeny |
+
+Use an authenticated AWS CLI profile with `iam:SimulateCustomPolicy`. Substitute your
+lab profile and its supported region in this command.
+
+```sh
+python3 aws_simulation.py --profile my-lab --region eu-north-1
+```
+
+The [script](aws_simulation.py) checks both entries in `ResourceSpecificResults`.
+An aggregate denial alone can hide a successful decision for C-17.
+The simulation creates no bucket, attaches no policy and measures no revocation delay.
+Live S3 and Azure Blob Storage checks remain outstanding.
 
 ## Repeat the GitHub identity check
 
@@ -74,3 +98,4 @@ Verify expiry and revocation separately before making claims about them. Remove 
 permissions and files when the lab ends.
 
 [wif]: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
+[iam]: https://docs.aws.amazon.com/cli/latest/reference/iam/simulate-custom-policy.html

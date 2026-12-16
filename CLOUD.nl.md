@@ -28,7 +28,31 @@ Het serviceaccount blijft beschikbaar voor federatieproeven zonder opslagrechten
 | Federatie · SDK 594.0.1 · `4b381c1` | Google weigerde een afwijkend workflowpad. |
 | Goedgekeurd pad | Google weigerde de eerste aanvraag. De herhaling slaagde met hetzelfde beleid. |
 
-Voor Azure en AWS hebben we alleen de CLI lokaal getest.
+## AWS IAM-beleidssimulatie
+
+Op 15 december 2026 UTC stuurde AWS CLI 2.44.0 vijf fictieve gevallen naar de
+[beleidssimulator van AWS IAM][iam]. Het beleid staat `s3:GetObject` toe voor één
+bestand vanaf 10:00 tot 10:10 exclusief. De tijdstippen hieronder zijn testinvoer.
+
+| Gesimuleerd tijdstip (UTC) | C-17 | C-18 |
+| --- | --- | --- |
+| 09:59:59 | implicitDeny | implicitDeny |
+| 10:00:00 | allowed | implicitDeny |
+| 10:05:00 | allowed | implicitDeny |
+| 10:05:00 met een expliciete weigering | explicitDeny | implicitDeny |
+| 10:10:00 | implicitDeny | implicitDeny |
+
+Gebruik een aangemeld AWS CLI-profiel met `iam:SimulateCustomPolicy`. Vul in deze
+opdracht je eigen labprofiel en de regio van je project in.
+
+```sh
+python3 aws_simulation.py --profile my-lab --region eu-north-1
+```
+
+Het [script](aws_simulation.py) controleert beide resultaten in `ResourceSpecificResults`.
+De overkoepelende weigering kan verhullen dat C-17 wel is toegestaan.
+De simulatie maakt geen bucket, koppelt geen beleid en meet geen intrekkingstijd.
+Echte opslagproeven met S3 en Azure Blob Storage staan nog open.
 
 ## De GitHub-identiteit controleren
 
@@ -74,3 +98,4 @@ onverwacht antwoord of onjuiste inhoud laat de controle falen. Houd ruwe logboek
 Meet het verlopen en intrekken van rechten apart. Verwijder testrechten en bestanden na afloop.
 
 [wif]: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
+[iam]: https://docs.aws.amazon.com/cli/latest/reference/iam/simulate-custom-policy.html
