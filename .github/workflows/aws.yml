@@ -1,0 +1,33 @@
+name: Verify AWS federation
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  approved:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.repository.private &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == format('{0}/.github/workflows/aws.yml@refs/heads/main', github.repository)
+    uses: ./.github/workflows/aws-identity.yml
+
+  direct:
+    needs: approved
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.repository.private &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == format('{0}/.github/workflows/aws.yml@refs/heads/main', github.repository)
+    runs-on: ubuntu-latest
+    environment: aws
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/aws-probe
+        env:
+          FEDERATION_ROLE_ARN: ${{ secrets.FEDERATION_ROLE_ARN }}
+          EXPECTED: deny

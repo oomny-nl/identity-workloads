@@ -1,0 +1,24 @@
+name: Verify one AWS trust decision
+description: Send the job identity to the local probe without logging it.
+runs:
+  using: composite
+  steps:
+    - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+      with:
+        script: |
+          const jwt = await core.getIDToken('sts.amazonaws.com')
+          const result = require('node:child_process').spawnSync(
+            'python3', ['-I', 'aws_federation.py'], {
+              input: jwt, encoding: 'utf8', timeout: 90000,
+              env: {
+                PATH: process.env.PATH,
+                EXPECTED: process.env.EXPECTED,
+                FEDERATION_ROLE_ARN: process.env.FEDERATION_ROLE_ARN
+              }
+            }
+          )
+          if (result.status !== 0) {
+            core.setFailed('Federation check failed. ' + result.stdout?.trim())
+          } else {
+            core.info(result.stdout.trim())
+          }
