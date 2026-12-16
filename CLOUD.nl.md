@@ -75,8 +75,22 @@ in `eu-north-1`.
 | 18:46:14 | Herbruikbare workflow | `GetCallerIdentity` bevestigde de verwachte rol en sessie. |
 | 18:46:29 | Rechtstreekse taak | `AssumeRoleWithWebIdentity` gaf `AccessDenied`. |
 
-De taak vroeg 900 seconden aan. Deze proef mat geen vervaltijd en las geen
-S3-objecten. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt de proef.
+### Wanneer weigerde AWS de sessie?
+
+De [tweede proef](https://github.com/oomny-nl/identity-workloads/actions/runs/49888351412)
+op 16 december 2026 gebruikte commit `2198a6e`. De taak vroeg 900 seconden aan
+en riep rond de eindtijd tweemaal `GetCallerIdentity` aan met dezelfde tijdelijke
+aanmeldgegevens.
+
+| UTC | Waarneming |
+| --- | --- |
+| 19:59:49 | STS bevestigde de verwachte rol en sessie. |
+| 20:00:48 | Eindtijd die STS bij uitgifte van de sessie opgaf. |
+| 20:01:49 | STS weigerde de sessie met `ExpiredToken`. |
+
+Het omslagpunt ligt tussen de twee metingen, ongeveer twee minuten uit elkaar.
+De rechtstreekse taak kreeg opnieuw `AccessDenied`. Beide proeven lieten S3
+ongemoeid. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt de proef.
 
 ### De AWS-proef herhalen
 

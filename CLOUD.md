@@ -74,8 +74,21 @@ at commit `e19c5ec`, both jobs ran the [same check](aws_federation.py) in `eu-no
 | 18:46:14 | Reusable workflow | `GetCallerIdentity` confirmed the expected role and session. |
 | 18:46:29 | Direct job | `AssumeRoleWithWebIdentity` returned `AccessDenied`. |
 
-This run requested 900 seconds. It did not measure expiry or read S3 objects.
-A timeout, a missing role reference or an invalid token fails the check.
+### When did AWS reject the session?
+
+The [second run](https://github.com/oomny-nl/identity-workloads/actions/runs/49888351412)
+on 16 December 2026 used commit `2198a6e`. It requested 900 seconds and called
+`GetCallerIdentity` twice around the deadline with the same temporary credentials.
+
+| UTC | Observation |
+| --- | --- |
+| 19:59:49 | STS confirmed the expected role and session. |
+| 20:00:48 | Expiration time supplied by STS when it issued the session. |
+| 20:01:49 | STS rejected the session with `ExpiredToken`. |
+
+The two checks were about two minutes apart. The direct job again
+received `AccessDenied`. Neither run accessed S3. A timeout, a missing role reference
+or an invalid token fails the check.
 
 ### Repeat the AWS check
 
