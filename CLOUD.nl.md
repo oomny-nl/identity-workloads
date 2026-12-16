@@ -129,6 +129,13 @@ S3-objecten. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt
 5. Start [Check Google federation and reports](.github/workflows/google.yml) op `main`
    met `federation_only` aangevinkt. Controleer de uitwisseling en het opruimen.
    Een overgeslagen bestandscontrole bewijst geen leesrecht.
+6. Laat voor de vervalproef `federation_only` aan en vink ook `measure_expiry` aan.
+   De workflow vraagt een token voor 600 seconden aan en roept IAM `testIamPermissions`
+   twee keer aan met 660 seconden ertussen. Het token wordt niet vernieuwd.
+   Controleer of na HTTP 200 een HTTP 401 met `UNAUTHENTICATED` volgt.
+   Alleen de afzonderlijke regel `ACCESS_TOKEN_EXPIRED` bevestigt dat Google
+   het verlopen van het token als reden gaf. Deze proef gebruikt ongeveer
+   11 minuten op de runner en doet geen opslagaanvragen.
 
 ## De gecombineerde bestandsproef uitvoeren
 

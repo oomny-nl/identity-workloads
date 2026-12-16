@@ -127,6 +127,12 @@ A timeout, a missing role reference or an invalid token fails the check.
 5. Run [Check Google federation and reports](.github/workflows/google.yml) on `main`
    with `federation_only` selected. Check the exchange and cleanup steps. A skipped
    step provides no evidence of file access.
+6. To measure expiry, leave `federation_only` on and select `measure_expiry`.
+   The workflow requests a 600-second token and calls IAM `testIamPermissions`
+   twice, 660 seconds apart, without refreshing it. Look for HTTP 200 followed
+   by HTTP 401 `UNAUTHENTICATED`. Only the separate `ACCESS_TOKEN_EXPIRED` line
+   confirms that Google explicitly attributed the refusal to expiry.
+   This optional check takes about 11 runner minutes and makes no storage requests.
 
 ## Run the combined file check
 

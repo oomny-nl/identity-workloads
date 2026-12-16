@@ -6,6 +6,10 @@ on:
         description: Check federation only and skip storage
         type: boolean
         default: true
+      measure_expiry:
+        description: Recheck one token after 11 minutes without storage
+        type: boolean
+        default: false
 permissions:
   id-token: write
   contents: read
@@ -14,9 +18,12 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: google
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - if: '!inputs.federation_only'
+      - name: Require an isolated expiry check
+        if: inputs.measure_expiry && !inputs.federation_only
+        run: exit 1
+      - if: inputs.measure_expiry || !inputs.federation_only
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -49,8 +56,12 @@ jobs:
             --service-account="$SERVICE_ACCOUNT" --service-account-token-lifetime-seconds=600 \
             --credential-source-file="$GOOGLE_LAB_DIR/identity" --output-file="$config"
           export CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE="$config"
-          bytes=$(gcloud auth print-access-token | wc -c)
-          test "$bytes" -gt 1
+          if [[ "${{ inputs.measure_expiry }}" == "true" ]]; then
+            gcloud auth print-access-token | python3 -I google_expiry.py
+          else
+            bytes=$(gcloud auth print-access-token | wc -c)
+            test "$bytes" -gt 1
+          fi
           version=$(gcloud version | awk '/^Google Cloud SDK / {print $4}')
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=$config" >> "$GITHUB_ENV"
