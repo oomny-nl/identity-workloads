@@ -137,6 +137,23 @@ S3-objecten. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt
    het verlopen van het token als reden gaf. Deze proef gebruikt ongeveer
    11 minuten op de runner en doet geen opslagaanvragen.
 
+### Wanneer weigerde Google het token?
+
+Op 16 december 2026 vroeg de [GitHub-taak met federatie][expiry] één token voor
+600 seconden aan met Google Cloud SDK 594.0.1. De [controle](google_expiry.py)
+hield het token in het werkgeheugen.
+
+| UTC | Antwoord van Google IAM |
+| --- | --- |
+| 19:25:30 | HTTP 200 bij de eerste aanvraag |
+| 19:36:30 | HTTP 401 met `ACCESS_TOKEN_EXPIRED` bij dezelfde aanvraag |
+
+Er zaten 660 seconden tussen de metingen. Het precieze vervaltijdstip is niet gemeten.
+De facturering bleef ontkoppeld. De taak sloeg de opslagstap over. Deze proef toont
+dus niet hoe snel het intrekken van een bestandsrecht doorwerkt.
+
+[expiry]: https://github.com/oomny-nl/identity-workloads/actions/runs/49884109734
+
 ## De gecombineerde bestandsproef uitvoeren
 
 Maak twee besloten testbestanden `C-17.csv` en `C-18.csv`. Het eerste bevat

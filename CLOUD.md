@@ -134,6 +134,22 @@ A timeout, a missing role reference or an invalid token fails the check.
    confirms that Google explicitly attributed the refusal to expiry.
    This optional check takes about 11 runner minutes and makes no storage requests.
 
+### When did Google reject the token?
+
+On 16 December 2026 the [federated job][expiry] requested one 600-second token
+with Google Cloud SDK 594.0.1. The [probe](google_expiry.py) kept it in memory.
+
+| UTC | Google IAM response |
+| --- | --- |
+| 19:25:30 | HTTP 200 on the initial request |
+| 19:36:30 | HTTP 401 with `ACCESS_TOKEN_EXPIRED` on the same request |
+
+These are two observations, 660 seconds apart. The precise cutoff was not measured.
+Billing stayed disconnected. The job skipped storage, so this run does not show
+when a withdrawn file permission takes effect.
+
+[expiry]: https://github.com/oomny-nl/identity-workloads/actions/runs/49884109734
+
 ## Run the combined file check
 
 Prepare two synthetic objects named `C-17.csv` and `C-18.csv`. The first must contain
