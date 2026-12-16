@@ -51,6 +51,12 @@ De GitHub-taak las C-17 met een tijdelijk leesrecht. De inhoud klopte exact.
 Google Cloud Storage weigerde C-18 met HTTP 403. In aparte proeven waren beide bestanden
 onbereikbaar nadat het recht was verlopen of eerder was ingetrokken.
 
+## AWS-federatie
+
+AWS gaf de goedgekeurde GitHub-workflow een tijdelijke sessie. Een taak die dezelfde
+controle rechtstreeks op dezelfde branch uitvoerde, kreeg `AccessDenied`.
+[Bekijk beide beslissingen](CLOUD.nl.md#aws-federatie). De rol heeft geen S3-rechten.
+
 ## AWS IAM-simulatie
 
 De AWS-simulator beoordeelde dezelfde twee rapporten in vijf situaties. C-17 was

@@ -51,6 +51,12 @@ The GitHub Actions job used a temporary grant to read C-17. The contents
 matched exactly. Google Cloud Storage refused C-18 with HTTP 403. Separate tests
 confirmed that both files became inaccessible after expiry or early revocation.
 
+## AWS federation
+
+AWS issued a temporary session to the approved GitHub workflow. A job that ran
+the same check directly on the same branch received `AccessDenied`.
+[Inspect both decisions](CLOUD.md#aws-federation). The role has no S3 permissions.
+
 ## AWS IAM simulation
 
 The AWS simulator evaluated the same two reports at five points or policy states.

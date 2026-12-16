@@ -63,7 +63,53 @@ An aggregate denial alone can hide a successful decision for C-17.
 The simulation creates no bucket, attaches no policy and measures no revocation delay.
 Live S3 and Azure Blob Storage checks remain outstanding.
 
-## Repeat the GitHub identity check
+## AWS federation
+
+Can a second job on the same branch use the same role? In the
+[16 December 2026 run](https://github.com/oomny-nl/identity-workloads/actions/runs/49875868044)
+at commit `e19c5ec`, both jobs ran the [same check](aws_federation.py) in `eu-north-1`.
+
+| UTC | GitHub job | AWS STS response |
+| --- | --- | --- |
+| 18:46:14 | Reusable workflow | `GetCallerIdentity` confirmed the expected role and session. |
+| 18:46:29 | Direct job | `AssumeRoleWithWebIdentity` returned `AccessDenied`. |
+
+The check requests 900 seconds. It does not measure expiry or read S3 objects.
+A timeout, a missing role reference or an invalid token fails the check.
+
+### Repeat the AWS check
+
+1. In a private lab repository, restrict deployments to the `aws` environment to
+   the `main` branch. Get the subject prefix with
+   `gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix`.
+   This example uses the default subject with immutable IDs.
+2. Register `https://token.actions.githubusercontent.com` as an IAM OIDC provider
+   with audience `sts.amazonaws.com`. Use a dedicated role named
+   `iam2027-github-federation`. Its only permissions policy explicitly denies
+   every action on every resource. Attach no other policies.
+3. Trust only that provider for `sts:AssumeRoleWithWebIdentity`. Match all the
+   [conditions][aws] below with `StringEquals`. Prefix each key with
+   `token.actions.githubusercontent.com:`. Replace placeholders with your own values.
+4. Save the role ARN as `FEDERATION_ROLE_ARN` in the GitHub environment's secrets.
+   The [caller](.github/workflows/aws.yml) passes that name explicitly to the
+   [reusable workflow](.github/workflows/aws-identity.yml). No AWS access key is needed.
+5. Run **Verify AWS federation** manually from `main` as the designated user.
+   Verify both results in the job logs. A skipped job provides no evidence.
+
+| Key | Required value |
+| --- | --- |
+| `aud` | `sts.amazonaws.com` |
+| `sub` | `PREFIX:environment:aws` |
+| `repository` | `OWNER/REPO` |
+| `repository_id`, `repository_owner_id`, `actor_id` | Respective numeric GitHub IDs |
+| `ref` | `refs/heads/main` |
+| `environment` | `aws` |
+| `workflow` | `Verify AWS federation` |
+| `job_workflow_ref` | `OWNER/REPO/.github/workflows/aws-identity.yml@refs/heads/main` |
+
+[aws]: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html
+
+## Repeat the Google identity check
 
 1. Use a private lab repository. Configure a dedicated
    [Google OIDC provider][wif]

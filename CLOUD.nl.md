@@ -63,7 +63,54 @@ De overkoepelende weigering kan verhullen dat C-17 wel is toegestaan.
 De simulatie maakt geen bucket, koppelt geen beleid en meet geen intrekkingstijd.
 Echte opslagproeven met S3 en Azure Blob Storage staan nog open.
 
-## De GitHub-identiteit controleren
+## AWS-federatie
+
+Kan een tweede taak op dezelfde branch dezelfde rol gebruiken? Tijdens de
+[proef op 16 december 2026](https://github.com/oomny-nl/identity-workloads/actions/runs/49875868044)
+op commit `e19c5ec` voerden beide taken [dezelfde controle](aws_federation.py) uit
+in `eu-north-1`.
+
+| UTC | GitHub-taak | Antwoord van AWS STS |
+| --- | --- | --- |
+| 18:46:14 | Herbruikbare workflow | `GetCallerIdentity` bevestigde de verwachte rol en sessie. |
+| 18:46:29 | Rechtstreekse taak | `AssumeRoleWithWebIdentity` gaf `AccessDenied`. |
+
+De taak vraagt 900 seconden aan. De proef meet geen vervaltijd en leest geen
+S3-objecten. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt de proef.
+
+### De AWS-proef herhalen
+
+1. Maak in een besloten labrepository de omgeving `aws` aan. Sta alleen de branch
+   `main` toe. Vraag het eerste deel van het onderwerp op met
+   `gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix`.
+   Dit voorbeeld gebruikt de standaardindeling met onveranderlijke ID’s.
+2. Registreer `https://token.actions.githubusercontent.com` als OIDC-provider in IAM
+   met doelgroep `sts.amazonaws.com`. Maak de aparte rol `iam2027-github-federation`.
+   Koppel één rechtenbeleid dat alle handelingen op alle middelen expliciet weigert.
+3. Vertrouw alleen deze provider voor `sts:AssumeRoleWithWebIdentity`. Gebruik
+   `StringEquals` voor alle [voorwaarden][aws] uit de tabel. Zet
+   `token.actions.githubusercontent.com:` vóór elke sleutel. Vul je eigen waarden in.
+4. Bewaar de ARN van de rol als `FEDERATION_ROLE_ARN` bij de geheimen van de
+   GitHub-omgeving. De [aanroepende workflow](.github/workflows/aws.yml) geeft die
+   naam expliciet door aan de [herbruikbare workflow](.github/workflows/aws-identity.yml).
+   Er is geen vaste AWS-toegangssleutel nodig.
+5. Start als aangewezen gebruiker **Verify AWS federation** handmatig op `main`.
+   Controleer beide resultaten in de logboeken. Een overgeslagen taak telt niet mee.
+
+| Sleutel | Vereiste waarde |
+| --- | --- |
+| `aud` | `sts.amazonaws.com` |
+| `sub` | `PREFIX:environment:aws` |
+| `repository` | `OWNER/REPO` |
+| `repository_id`, `repository_owner_id`, `actor_id` | De bijbehorende numerieke GitHub-ID’s |
+| `ref` | `refs/heads/main` |
+| `environment` | `aws` |
+| `workflow` | `Verify AWS federation` |
+| `job_workflow_ref` | `OWNER/REPO/.github/workflows/aws-identity.yml@refs/heads/main` |
+
+[aws]: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html
+
+## De Google-identiteit controleren
 
 1. Gebruik een besloten labrepository. Maak een eigen
    [Google OIDC-provider][wif]
