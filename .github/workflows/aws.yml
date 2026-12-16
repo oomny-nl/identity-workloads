@@ -12,6 +12,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.workflow_ref == format('{0}/.github/workflows/aws.yml@refs/heads/main', github.repository)
     uses: ./.github/workflows/aws-identity.yml
+    secrets:
+      FEDERATION_ROLE_ARN: ${{ secrets.FEDERATION_ROLE_ARN }}
 
   direct:
     needs: approved
