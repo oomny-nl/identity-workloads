@@ -56,7 +56,8 @@ onbereikbaar nadat het recht was verlopen of eerder was ingetrokken.
 De AWS-simulator beoordeelde dezelfde twee rapporten in vijf situaties. C-17 was
 leesbaar op het begintijdstip en geweigerd op het eindtijdstip. Een expliciete
 weigering blokkeerde de toegang ook binnen die periode. C-18 werd alle vijf keer
-geweigerd. De simulator deed geen S3-aanvragen.
+geweigerd. Ook toen C-17 leesbaar was, mocht de taak geen van beide rapporten
+overschrijven of verwijderen. De simulator deed geen S3-aanvragen.
 
 [Bekijk de metingen en herhaal de controles](CLOUD.nl.md)
 

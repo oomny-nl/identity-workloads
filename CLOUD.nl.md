@@ -42,6 +42,15 @@ bestand vanaf 10:00 tot 10:10 exclusief. De tijdstippen hieronder zijn testinvoe
 | 10:05:00 met een expliciete weigering | explicitDeny | implicitDeny |
 | 10:10:00 | implicitDeny | implicitDeny |
 
+Op 16 december 2026 UTC herhaalden we de tien leescontroles. Alle uitkomsten kwamen
+overeen met de tabel. Om 10:05:00 op de gesimuleerde klok kon de taak C-17 lezen.
+Kon de taak met hetzelfde beleid ook een van de rapporten overschrijven of verwijderen?
+
+| Handeling om 10:05:00 | C-17 | C-18 |
+| --- | --- | --- |
+| `s3:PutObject` | implicitDeny | implicitDeny |
+| `s3:DeleteObject` | implicitDeny | implicitDeny |
+
 Gebruik een aangemeld AWS CLI-profiel met `iam:SimulateCustomPolicy`. Vul in deze
 opdracht je eigen labprofiel en de regio van je project in.
 

@@ -42,6 +42,15 @@ from 10:00 up to, but excluding, 10:10. The clock values below are test inputs.
 | 10:05:00 with an explicit deny | explicitDeny | implicitDeny |
 | 10:10:00 | implicitDeny | implicitDeny |
 
+On 16 December 2026 UTC we repeated all ten read decisions. Each matched the table.
+At 10:05:00 on the simulated clock, C-17 was readable. Could the same workload
+overwrite or delete either report under that policy?
+
+| Action at 10:05:00 | C-17 | C-18 |
+| --- | --- | --- |
+| `s3:PutObject` | implicitDeny | implicitDeny |
+| `s3:DeleteObject` | implicitDeny | implicitDeny |
+
 Use an authenticated AWS CLI profile with `iam:SimulateCustomPolicy`. Substitute your
 lab profile and its supported region in this command.
 

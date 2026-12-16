@@ -56,7 +56,8 @@ confirmed that both files became inaccessible after expiry or early revocation.
 The AWS simulator evaluated the same two reports at five points or policy states.
 C-17 was readable at the start of the window and denied at its end. An explicit deny
 blocked access even during the window. All five evaluations denied C-18.
-The simulator made no S3 requests.
+Even while C-17 was readable, the policy denied writes and deletions for both
+reports. The simulator made no S3 requests.
 
 [See the measurements and repeat the checks](CLOUD.md)
 
