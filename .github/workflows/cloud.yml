@@ -7,6 +7,10 @@ on:
         type: choice
         required: true
         options: [azure, aws]
+      access_deadline:
+        description: Optional Azure C-17 expiry (Unix seconds, requires two time windows)
+        type: string
+        default: ''
 permissions:
   id-token: write
   contents: read
@@ -15,30 +19,44 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: ${{ inputs.platform }}
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
+      - if: inputs.platform != 'azure' && inputs.access_deadline != ''
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - if: inputs.platform == 'azure'
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
         with:
-          client-id: ${{ vars.CLIENT_ID }}
-          tenant-id: ${{ vars.TENANT_ID }}
-          subscription-id: ${{ vars.SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.CLIENT_ID || vars.CLIENT_ID }}
+          tenant-id: ${{ secrets.TENANT_ID || vars.TENANT_ID }}
+          subscription-id: ${{ secrets.SUBSCRIPTION_ID || vars.SUBSCRIPTION_ID }}
       - if: inputs.platform == 'aws'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
         with:
           role-to-assume: ${{ vars.ROLE_ARN }}
           aws-region: ${{ vars.REGION }}
       - name: Verify the assigned file and the boundary
+        if: inputs.access_deadline == ''
         env:
-          LAB_STORE: ${{ vars.LAB_STORE }}
+          LAB_STORE: ${{ secrets.LAB_STORE || vars.LAB_STORE }}
           PLATFORM: ${{ inputs.platform }}
         run: python cloud.py
+      - name: Check both reports in four windows with one Azure token
+        if: inputs.platform == 'azure' && inputs.access_deadline != ''
+        shell: bash
+        env:
+          LAB_STORE: ${{ secrets.LAB_STORE || vars.LAB_STORE }}
+          ACCESS_DEADLINE: ${{ inputs.access_deadline }}
+        run: |
+          set -euo pipefail
+          az account get-access-token --resource https://storage.azure.com/ --query accessToken -o tsv |
+            python azure_windows.py "$LAB_STORE" "$ACCESS_DEADLINE" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Record verified file decisions
         env:
           PLATFORM: ${{ inputs.platform }}
+          ACCESS_DEADLINE: ${{ inputs.access_deadline }}
         shell: bash
         run: |
           set -euo pipefail
@@ -57,5 +75,9 @@ jobs:
             printf 'Commit %s · Run %s · Attempt %s\n\n' \
               "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
             printf '%s\n' '- C-17.csv · read and content verified' '- C-18.csv · access denied'
-            printf '\nExpiry and revocation require separate tests.\n'
+            if [[ -z "$ACCESS_DEADLINE" ]]; then
+              printf '\nExpiry and revocation require separate tests.\n'
+            else
+              printf '\nCompare the last denial with the role removal log.\n'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
