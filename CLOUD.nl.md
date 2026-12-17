@@ -84,7 +84,29 @@ python3 aws_simulation.py --profile my-lab --region eu-north-1
 Het [script](aws_simulation.py) controleert beide resultaten in `ResourceSpecificResults`.
 De overkoepelende weigering kan verhullen dat C-17 wel is toegestaan.
 De simulatie maakt geen bucket, koppelt geen beleid en meet geen intrekkingstijd.
-Echte opslagproeven met S3 en Azure Blob Storage staan nog open.
+De opslagproef met S3 staat nog open.
+
+## Azure Blob Storage
+
+Op 17 december 2026 gebruikte [uitvoering 50048553343](https://github.com/oomny-nl/identity-workloads/actions/runs/50048553343)
+op `312ad75` GitHub OIDC, een beheerde identiteit en één opslagtoken.
+Beide bestanden zijn gecontroleerd voordat het tijdelijke schrijfrecht verdween.
+De leesrol gold alleen voor de container reports. De voorwaarde sloot het opvragen
+van de bestandslijst uit en vereiste het exacte bestandspad.
+
+| UTC | Meetmoment | C-17 | C-18 |
+| --- | --- | --- | --- |
+| 12:04:50 | Eerste periode | 200 | 403 |
+| 12:06:50 | Eerste periode eindigde om 12:06:39 | 403 | 403 |
+| 12:07:59 | Tweede periode begon om 12:07:39 | 200 | 403 |
+| 12:09:52 | Verwijdering van de rol bevestigd om 12:08:48 | 403 | 403 |
+
+Beide succesvolle antwoorden kwamen byte voor byte overeen met het testbestand.
+Alle weigeringen gaven `AuthorizationPermissionMismatch` via Blob-API `2023-11-03`.
+De laatste weigering is 64 seconden na bevestiging gemeten, ruim voor het einde
+van de tweede periode om 12:21:39. Het precieze omslagmoment is onbekend.
+Beide perioden lagen vooraf vast. De beheerder trok de rol tijdens de tweede
+periode in. De testomgeving, federatie, identiteit en opslag zijn verwijderd.
 
 ## AWS-federatie
 

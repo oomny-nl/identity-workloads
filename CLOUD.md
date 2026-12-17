@@ -83,7 +83,28 @@ python3 aws_simulation.py --profile my-lab --region eu-north-1
 The [script](aws_simulation.py) checks both entries in `ResourceSpecificResults`.
 An aggregate denial alone can hide a successful decision for C-17.
 The simulation creates no bucket, attaches no policy and measures no revocation delay.
-Live S3 and Azure Blob Storage checks remain outstanding.
+The live S3 check remains outstanding.
+
+## Azure Blob Storage
+
+On 17 December 2026 [run 50048553343](https://github.com/oomny-nl/identity-workloads/actions/runs/50048553343)
+at `312ad75` used GitHub OIDC, a user-assigned managed identity and one storage token.
+Both reports were verified before removing the fixture writer. The reader role covered
+only the reports container. Its condition excluded listing and matched the exact path.
+
+| UTC | Decision point | C-17 | C-18 |
+| --- | --- | --- | --- |
+| 12:04:50 | First window | 200 | 403 |
+| 12:06:50 | First window ended at 12:06:39 | 403 | 403 |
+| 12:07:59 | Second window opened at 12:07:39 | 200 | 403 |
+| 12:09:52 | Role deletion accepted at 12:08:48 | 403 | 403 |
+
+Both successful responses matched the expected bytes. All refusals returned
+`AuthorizationPermissionMismatch` using Blob API `2023-11-03`. We observed the
+last refusal 64 seconds after removal was acknowledged, well before the second
+window ended at 12:21:39. Sampling cannot pinpoint the exact change.
+Both windows were scheduled in advance. The operator removed the role early.
+The test environment, federation, identity and storage were removed.
 
 ## AWS federation
 

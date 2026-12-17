@@ -33,7 +33,7 @@ Keycloak service accounts stand in for the actors, including people. The demo co
 
 ## Local test results
 
-All 92 tests passed. The standard demo produced these decisions.
+All 103 tests passed. The standard demo produced these decisions.
 
 ```text
 01  ALLOW  Assigned report processed.
@@ -51,6 +51,12 @@ One GitHub Actions job kept the same access token throughout. C-17 matched
 the expected bytes, became inaccessible at expiry, matched again in the
 second window and returned HTTP 403 after revocation. C-18 returned 403
 at all four checks. [See the four observations](CLOUD.md#one-token-four-checks).
+
+## Azure Blob Storage
+
+The same token worked in both scheduled windows. Between them and after early
+removal, Azure refused C-17. C-18 remained inaccessible throughout.
+[Compare the four checks](CLOUD.md#azure-blob-storage).
 
 ## AWS federation
 
@@ -88,6 +94,6 @@ with that certificate remain outside this check.
 
 ## Untested integrations
 
-Azure Blob Storage, AWS S3 and OpenBao for this reporting job.
+AWS S3 and OpenBao for this reporting job.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)

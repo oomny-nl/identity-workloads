@@ -33,7 +33,7 @@ Keycloak gebruikt lokale serviceaccounts als testidentiteiten, ook voor menselij
 
 ## Lokale testresultaten
 
-Alle 92 lokale tests slaagden. De standaarddemo gaf de volgende uitkomsten.
+Alle 103 lokale tests slaagden. De standaarddemo gaf de volgende uitkomsten.
 
 ```text
 01  JA     Toegewezen rapport verwerkt.
@@ -51,6 +51,12 @@ Eén GitHub-taak gebruikte steeds hetzelfde token. De inhoud van C-17 klopte exa
 Na afloop van het leesrecht gaf Google HTTP 403. In de tweede periode klopte
 de inhoud opnieuw. Na intrekking volgde weer 403. C-18 gaf vier keer 403.
 [Bekijk de vier metingen](CLOUD.nl.md#één-token-vier-controles).
+
+## Azure Blob Storage
+
+Hetzelfde token werkte in beide geplande perioden. Tussendoor en na vervroegde
+intrekking weigerde Azure de toegang tot C-17. C-18 bleef afgeschermd.
+[Vergelijk de vier metingen](CLOUD.nl.md#azure-blob-storage).
 
 ## AWS-federatie
 
@@ -89,6 +95,6 @@ certificaat en cloudtoegang met dat certificaat vallen buiten deze proef.
 
 ## Nog niet gevalideerd
 
-Azure Blob Storage, AWS S3 en OpenBao voor deze rapporttaak.
+AWS S3 en OpenBao voor deze rapporttaak.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)
