@@ -22,6 +22,9 @@ jobs:
     uses: ./.github/workflows/aws-files.yml
     with:
       deadline: ${{ inputs.access_deadline }}
+    secrets:
+      ROLE_ARN: ${{ secrets.ROLE_ARN }}
+      LAB_STORE: ${{ secrets.LAB_STORE }}
   read:
     if: >-
       github.ref == 'refs/heads/main' && github.event.repository.private &&

@@ -5,6 +5,11 @@ on:
       deadline:
         type: string
         required: true
+    secrets:
+      ROLE_ARN:
+        required: true
+      LAB_STORE:
+        required: true
 permissions:
   id-token: write
   contents: read
@@ -29,14 +34,18 @@ jobs:
           DEADLINE: ${{ inputs.deadline }}
         with:
           script: |
-            const jwt = await core.getIDToken('sts.amazonaws.com')
             const { PATH, ROLE_ARN, LAB_STORE, DEADLINE } = process.env
+            if (!ROLE_ARN || !LAB_STORE) return core.setFailed('Missing aws environment settings')
+            const jwt = await core.getIDToken('sts.amazonaws.com')
             const result = require('node:child_process').spawnSync(
               'python3', ['-E', '-s', 'aws_windows.py'], {
                 input: jwt, encoding: 'utf8', timeout: 950000,
                 env: { PATH, ROLE_ARN, LAB_STORE, DEADLINE }
               })
             core.info(result.stdout || 'No samples returned')
-            if (result.status !== 0) return core.setFailed('S3 check failed')
+            if (result.status !== 0) {
+              const stage = result.stderr?.match(/S3 file check failed \((\w+)\)/)?.[1]
+              return core.setFailed('S3 check failed: ' + (stage || 'process error'))
+            }
             await core.summary.addCodeBlock(result.stdout).write()
       - run: aws --version
