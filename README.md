@@ -33,7 +33,8 @@ Keycloak service accounts stand in for the actors, including people. The demo co
 
 ## Local test results
 
-All 103 tests passed. The standard demo produced these decisions.
+[All 113 tests passed](https://github.com/oomny-nl/identity-workloads/actions/runs/50087433992) on 17 December 2026.
+The standard demo produced these decisions.
 
 ```text
 01  ALLOW  Assigned report processed.

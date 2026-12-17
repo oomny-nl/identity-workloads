@@ -33,7 +33,8 @@ Keycloak gebruikt lokale serviceaccounts als testidentiteiten, ook voor menselij
 
 ## Lokale testresultaten
 
-Alle 103 lokale tests slaagden. De standaarddemo gaf de volgende uitkomsten.
+Op 17 december 2026 [slaagden alle 113 tests](https://github.com/oomny-nl/identity-workloads/actions/runs/50087433992).
+De standaarddemo gaf de volgende uitkomsten.
 
 ```text
 01  JA     Toegewezen rapport verwerkt.
