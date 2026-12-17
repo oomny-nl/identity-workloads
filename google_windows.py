@@ -22,6 +22,7 @@ def read(store: str, report: str, token: str) -> bool:
         )
         response = connection.getresponse()
         payload = response.read(16384)
+        print(f"{report}: HTTP {response.status}, {len(payload)} bytes", flush=True)
         if response.status == 200 and report == "C-17" and payload == EXPECTED:
             return True
         if response.status == 403:
@@ -29,9 +30,21 @@ def read(store: str, report: str, token: str) -> bool:
             reasons = [item["reason"] for item in error["errors"]]
             if error["code"] == 403 and reasons == ["forbidden"]:
                 return False
+            raise ValueError("Unexpected refusal category")
         raise ValueError(f"{report}: unexpected storage response (HTTP {response.status})")
     finally:
         connection.close()
+
+
+def initial_read(store: str, token: str, end: int) -> bool:
+    """Allow a new binding to propagate, leaving time to check both objects."""
+    for _ in range(10):
+        if read(store, "C-17", token):
+            return True
+        if time.time() + 15 >= end:
+            break
+        time.sleep(10)
+    return False
 
 
 def measure(store: str, deadline: str, token: str) -> None:
@@ -50,7 +63,8 @@ def measure(store: str, deadline: str, token: str) -> None:
         ("removed", end + 225, end + 900, False),
     ):
         time.sleep(max(0, at - time.time()))
-        granted = read(store, "C-17", token)
+        print(f"Checking {label}", flush=True)
+        granted = initial_read(store, token, end) if not at else read(store, "C-17", token)
         other = read(store, "C-18", token)
         if granted != expected or other or time.time() >= before:
             raise ValueError(f"Unexpected result or timing for {label}")
@@ -62,5 +76,6 @@ def measure(store: str, deadline: str, token: str) -> None:
 if __name__ == "__main__":
     try:
         measure(os.environ["LAB_STORE"], os.environ["ACCESS_DEADLINE"], sys.stdin.read().strip())
-    except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException):
+    except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException) as exc:
+        print(f"Failure class: {type(exc).__name__}", flush=True)
         sys.exit("Google file check failed. Verify the fixtures, IAM windows and cleanup time.")
