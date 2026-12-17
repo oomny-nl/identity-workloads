@@ -28,6 +28,29 @@ Het serviceaccount blijft beschikbaar voor federatieproeven zonder opslagrechten
 | Federatie · SDK 594.0.1 · `4b381c1` | Google weigerde een afwijkend workflowpad. |
 | Goedgekeurd pad | Google weigerde de eerste aanvraag. De herhaling slaagde met hetzelfde beleid. |
 
+### Eén token, vier controles
+
+Op 17 december 2026 gebruikte [taak 50035754078](https://github.com/oomny-nl/identity-workloads/actions/runs/50035754078)
+op `ee49ef0` [één token](google_windows.py) voor alle vier de meetparen.
+Bij 200 moest de inhoud exact kloppen. Bij een weigering moest ook de
+aanvraag van de metadata HTTP 403 en `forbidden` opleveren.
+
+| UTC | C-17 | C-18 |
+| --- | ---: | ---: |
+| 10:51:54 | 200 | 403 |
+| 10:55:21 | 403 | 403 |
+| 10:56:20 | 200 | 403 |
+| 10:58:55 | 403 | 403 |
+
+Stel voor herhaling binnen het goedgekeurde lab `access_deadline` in op
+een Unix-tijdstip T ongeveer 220 seconden in de toekomst. Zet beide andere
+opties uit. Geef alleen toegang tot C-17 vóór T en vanaf T+60 tot T+900
+seconden. Laat de eigenaar het recht op T+120 intrekken. De workflow leest
+alleen. Controleer als eigenaar beide bestanden voor en na de proef om
+verwijdering uit te sluiten. Verwijder het tijdelijke GitHub-geheim, de
+bestanden en de bucket. Controleer daarna de ontkoppeling van de facturering.
+We voltooiden deze controles om 10:59:23 UTC.
+
 ## AWS IAM-beleidssimulatie
 
 Op 15 december 2026 UTC stuurde AWS CLI 2.44.0 vijf fictieve gevallen naar de

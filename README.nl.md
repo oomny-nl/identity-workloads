@@ -47,9 +47,10 @@ Met `FORMAT=json make demo` krijg je één JSON-regel per stap. Een onverwachte 
 
 ## Resultaten in Google Cloud
 
-De GitHub-taak las C-17 met een tijdelijk leesrecht. De inhoud klopte exact.
-Google Cloud Storage weigerde C-18 met HTTP 403. In aparte proeven waren beide bestanden
-onbereikbaar nadat het recht was verlopen of eerder was ingetrokken.
+Eén GitHub-taak gebruikte steeds hetzelfde token. De inhoud van C-17 klopte exact.
+Na afloop van het leesrecht gaf Google HTTP 403. In de tweede periode klopte
+de inhoud opnieuw. Na intrekking volgde weer 403. C-18 gaf vier keer 403.
+[Bekijk de vier metingen](CLOUD.nl.md#één-token-vier-controles).
 
 ## AWS-federatie
 

@@ -47,9 +47,10 @@ Use `FORMAT=json make demo` for one JSON record per step. Unexpected outcomes st
 
 ## Google Cloud results
 
-The GitHub Actions job used a temporary grant to read C-17. The contents
-matched exactly. Google Cloud Storage refused C-18 with HTTP 403. Separate tests
-confirmed that both files became inaccessible after expiry or early revocation.
+One GitHub Actions job kept the same access token throughout. C-17 matched
+the expected bytes, became inaccessible at expiry, matched again in the
+second window and returned HTTP 403 after revocation. C-18 returned 403
+at all four checks. [See the four observations](CLOUD.md#one-token-four-checks).
 
 ## AWS federation
 

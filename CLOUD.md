@@ -28,6 +28,28 @@ The service account remains available for federation checks without storage acce
 | Federation · SDK 594.0.1 · `4b381c1` | Google rejected the mismatched workflow path. |
 | Approved path | Google denied the first exchange. The same policy allowed the next one. |
 
+### One token, four checks
+
+On 17 December 2026, [run 50035754078](https://github.com/oomny-nl/identity-workloads/actions/runs/50035754078)
+at `ee49ef0` used [one token](google_windows.py) for all four pairs of reads.
+Every 200 required an exact byte match. Each media denial also required
+HTTP 403 and `forbidden` from the metadata endpoint.
+
+| UTC | C-17 | C-18 |
+| --- | ---: | ---: |
+| 10:51:54 | 200 | 403 |
+| 10:55:21 | 403 | 403 |
+| 10:56:20 | 200 | 403 |
+| 10:58:55 | 403 | 403 |
+
+To repeat this within the approved lab, set `access_deadline` to a Unix
+timestamp T about 220 seconds ahead and disable both other switches. Limit
+the grant to C-17 before T and from T+60 up to T+900 seconds. The owner
+must remove the grant at T+120. The workflow only reads. Verify both
+objects as owner before and after the checks to rule out deletion.
+Remove the temporary secret, objects and bucket, then verify billing is
+unlinked. We completed these checks at 10:59:23 UTC.
+
 ## AWS IAM policy simulation
 
 On 15 December 2026 UTC, AWS CLI 2.44.0 sent five synthetic cases to the
