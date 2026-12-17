@@ -8,21 +8,28 @@ on:
         required: true
         options: [azure, aws]
       access_deadline:
-        description: Optional Azure C-17 expiry (Unix seconds, requires two time windows)
+        description: Optional C-17 expiry (Unix seconds, requires two time windows)
         type: string
         default: ''
 permissions:
   id-token: write
   contents: read
 jobs:
+  timed-s3:
+    if: >-
+      github.ref == 'refs/heads/main' && github.event.repository.private &&
+      inputs.platform == 'aws' && inputs.access_deadline != ''
+    uses: ./.github/workflows/aws-files.yml
+    with:
+      deadline: ${{ inputs.access_deadline }}
   read:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private
+    if: >-
+      github.ref == 'refs/heads/main' && github.event.repository.private &&
+      (inputs.platform == 'azure' || inputs.access_deadline == '')
     runs-on: ubuntu-latest
     environment: ${{ inputs.platform }}
     timeout-minutes: 20
     steps:
-      - if: inputs.platform != 'azure' && inputs.access_deadline != ''
-        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false

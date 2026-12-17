@@ -86,8 +86,8 @@ def _expiry(auth: dict[str, str], expected: str, expiration: str) -> None:
     print(datetime.now(UTC).isoformat(), "Same session rejected by STS (ExpiredToken)")
 
 
-def _identity(response: dict, account: str, *, measure_expiry: bool) -> None:
-    expected = f"arn:aws:sts::{account}:assumed-role/{ROLE}/{SESSION}"
+def credentials(response: dict, expected: str) -> dict[str, str]:
+    """Verify the returned session and its caller before using the credentials."""
     if response["AssumedRoleUser"]["Arn"] != expected:
         raise ValueError("Unexpected session")
     keys = response["Credentials"]
@@ -99,8 +99,14 @@ def _identity(response: dict, account: str, *, measure_expiry: bool) -> None:
     if not all(isinstance(value, str) and value for value in auth.values()):
         raise ValueError("Incomplete session")
     _confirm(auth, expected)
+    return auth
+
+
+def _identity(response: dict, account: str, *, measure_expiry: bool) -> None:
+    expected = f"arn:aws:sts::{account}:assumed-role/{ROLE}/{SESSION}"
+    auth = credentials(response, expected)
     if measure_expiry:
-        _expiry(auth, expected, keys["Expiration"])
+        _expiry(auth, expected, response["Credentials"]["Expiration"])
 
 
 def verify(role: str, token: str, expected: str) -> str:

@@ -1,0 +1,42 @@
+name: Check temporary S3 access
+on:
+  workflow_call:
+    inputs:
+      deadline:
+        type: string
+        required: true
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  sample:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.event.repository.private &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == format('{0}/.github/workflows/cloud.yml@refs/heads/main', github.repository)
+    runs-on: ubuntu-latest
+    environment: aws
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          ROLE_ARN: ${{ secrets.ROLE_ARN }}
+          LAB_STORE: ${{ secrets.LAB_STORE }}
+          DEADLINE: ${{ inputs.deadline }}
+        with:
+          script: |
+            const jwt = await core.getIDToken('sts.amazonaws.com')
+            const { PATH, ROLE_ARN, LAB_STORE, DEADLINE } = process.env
+            const result = require('node:child_process').spawnSync(
+              'python3', ['-E', '-s', 'aws_windows.py'], {
+                input: jwt, encoding: 'utf8', timeout: 950000,
+                env: { PATH, ROLE_ARN, LAB_STORE, DEADLINE }
+              })
+            core.info(result.stdout || 'No samples returned')
+            if (result.status !== 0) return core.setFailed('S3 check failed')
+            await core.summary.addCodeBlock(result.stdout).write()
+      - run: aws --version

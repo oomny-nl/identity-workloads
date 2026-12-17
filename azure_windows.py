@@ -4,6 +4,7 @@ import http.client
 import re
 import sys
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from email.utils import formatdate
 
@@ -35,10 +36,15 @@ def read(store: str, report: str, token: str) -> bool:
 
 def measure(store: str, deadline: str, token: str) -> None:
     """Check time-based expiry, reactivation and manual removal on the same token."""
-    if not re.fullmatch("[0-9]{10}", deadline) or not 10 < int(deadline) - time.time() < 360:
-        raise ValueError("Start within six minutes of expiry")
     if not token or not token.isascii() or not token.isprintable() or " " in token:
         raise ValueError("Missing or invalid storage token")
+    sample(deadline, lambda report: read(store, report, token), ("HTTP 200", "HTTP 403"))
+
+
+def sample(deadline: str, check: Callable[[str], bool], labels: tuple[str, str]) -> None:
+    """Sample both objects in each window using the same authenticated reader."""
+    if not re.fullmatch("[0-9]{10}", deadline) or not 10 < int(deadline) - time.time() < 360:
+        raise ValueError("Start within six minutes of expiry")
     end = int(deadline)
     for label, offset, limit, expected in (
         ("initial", -360, 0, True),
@@ -48,8 +54,8 @@ def measure(store: str, deadline: str, token: str) -> None:
     ):
         time.sleep(max(0, end + offset - time.time()))
         while True:
-            granted = read(store, "C-17", token)
-            if read(store, "C-18", token) or time.time() >= end + limit:
+            granted = check("C-17")
+            if check("C-18") or time.time() >= end + limit:
                 raise ValueError(f"Unexpected result or timing for {label}")
             if granted == expected:
                 break
@@ -57,8 +63,8 @@ def measure(store: str, deadline: str, token: str) -> None:
                 raise ValueError(f"Unexpected decision for {label}")
             time.sleep(15)
         stamp = datetime.now(UTC).isoformat(timespec="seconds")
-        status = 200 if granted else 403
-        print(f"{stamp} {label}: C-17 HTTP {status}, C-18 HTTP 403", flush=True)
+        status = labels[0] if granted else labels[1]
+        print(f"{stamp} {label}: C-17 {status}, C-18 {labels[1]}", flush=True)
 
 
 if __name__ == "__main__":
