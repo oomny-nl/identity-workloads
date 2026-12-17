@@ -20,7 +20,19 @@ def test_invalid_response(monkeypatch, status, data):
     monkeypatch.setattr(lab.http.client, "HTTPSConnection", lambda *a, **kw: connection)
     with pytest.raises((ValueError, KeyError)):
         lab.read("iamlabtest", "C-17", "synthetic")
-    connection.close.assert_called_once()
+    assert connection.close.call_count == (2 if status == 403 else 1)
+
+
+@pytest.mark.parametrize("status", [200, 401, 403, 404, 500])
+def test_plain_media_response_requires_independent_confirmation(monkeypatch, status):
+    endpoint = Mock(side_effect=[(403, b"access denied"), (status, DENIED)])
+    monkeypatch.setattr(lab, "_get", endpoint)
+    if status == 403:
+        assert not lab.read("iamlabtest", "C-18", "synthetic")
+    else:
+        with pytest.raises(ValueError):
+            lab.read("iamlabtest", "C-18", "synthetic")
+    assert [call.args[-1] for call in endpoint.call_args_list] == ["alt=media", "alt=json"]
 
 
 @pytest.mark.parametrize("failure", [None, 1, 2, 4, 6, 7])
@@ -38,13 +50,15 @@ def test_windows(monkeypatch, failure):
     results = [allow, deny, deny, deny, allow, deny, deny, deny]
     if failure is not None:
         results[failure] = deny if results[failure] is allow else allow
-    connection.getresponse.side_effect = results
+    connection.getresponse.side_effect = [
+        item for result in results for item in ([result, result] if result is deny else [result])
+    ]
     if failure is not None:
         with pytest.raises(ValueError):
             lab.measure("iamlabtest", "1800000100", "synthetic")
         return
     lab.measure("iamlabtest", "1800000100", "synthetic")
-    assert connection.request.call_count == 8
+    assert connection.request.call_count == 14
     assert clock.time.return_value == 1800000325
     for call in connection.request.call_args_list:
         assert call.kwargs["headers"]["Authorization"] == "Bearer synthetic"

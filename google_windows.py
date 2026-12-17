@@ -11,29 +11,38 @@ from datetime import UTC, datetime
 from cloud import EXPECTED
 
 
-def read(store: str, report: str, token: str) -> bool:
-    """Accept only the expected bytes or an explicit object access refusal."""
+def _get(store: str, report: str, token: str, query: str) -> tuple[int, bytes]:
     connection = http.client.HTTPSConnection("storage.googleapis.com", timeout=10)
     try:
         connection.request(
             "GET",
-            f"/storage/v1/b/{store}/o/{report}.csv?alt=media",
+            f"/storage/v1/b/{store}/o/{report}.csv?{query}",
             headers={"Authorization": "Bearer " + token, "Cache-Control": "no-cache"},
         )
         response = connection.getresponse()
         payload = response.read(16384)
         print(f"{report}: HTTP {response.status}, {len(payload)} bytes", flush=True)
-        if response.status == 200 and report == "C-17" and payload == EXPECTED:
-            return True
-        if response.status == 403:
-            error = json.loads(payload)["error"]
-            reasons = [item["reason"] for item in error["errors"]]
-            if error["code"] == 403 and reasons == ["forbidden"]:
-                return False
-            raise ValueError("Unexpected refusal category")
-        raise ValueError(f"{report}: unexpected storage response (HTTP {response.status})")
+        return response.status, payload
     finally:
         connection.close()
+
+
+def read(store: str, report: str, token: str) -> bool:
+    """Require exact bytes or matching media and metadata permission denials."""
+    status, payload = _get(store, report, token, "alt=media")
+    if status == 200 and report == "C-17" and payload == EXPECTED:
+        return True
+    if status != 403:
+        raise ValueError(f"{report}: unexpected storage response (HTTP {status})")
+    # Media errors can be plain text. Ask the JSON metadata endpoint for the reason.
+    code, metadata = _get(store, report, token, "alt=json")
+    if code != 403:
+        raise ValueError("Inconsistent metadata decision")
+    error = json.loads(metadata)["error"]
+    reasons = [item["reason"] for item in error["errors"]]
+    if error["code"] == 403 and reasons == ["forbidden"]:
+        return False
+    raise ValueError("Unexpected refusal category")
 
 
 def initial_read(store: str, token: str, end: int) -> bool:
