@@ -13,5 +13,14 @@ jobs:
       - run: make test
       - run: make demo
       - run: make demo LANGUAGE=nl
+      - name: Verify workload identities in a disposable kind cluster
+        run: |
+          shellcheck spire/run.sh
+          base=https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0
+          curl -fsSL "$base/kind-linux-amd64" -o "$RUNNER_TEMP/kind"
+          digest=aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+          echo "$digest  $RUNNER_TEMP/kind" | sha256sum --check
+          chmod 700 "$RUNNER_TEMP/kind"
+          PATH="$RUNNER_TEMP:$PATH" make spire
       - if: always()
         run: make down

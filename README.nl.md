@@ -33,7 +33,7 @@ Keycloak gebruikt lokale serviceaccounts als testidentiteiten, ook voor menselij
 
 ## Lokale testresultaten
 
-Alle 29 lokale tests slaagden. De demo gaf de volgende uitkomsten.
+Alle 92 lokale tests slaagden. De standaarddemo gaf de volgende uitkomsten.
 
 ```text
 01  JA     Toegewezen rapport verwerkt.
@@ -68,8 +68,27 @@ overschrijven of verwijderen. De simulator deed geen S3-aanvragen.
 
 [Bekijk de metingen en herhaal de controles](CLOUD.nl.md)
 
+## Welk proces krijgt een workloadidentiteit?
+
+Voer `make spire` uit met Docker, Bash, kind 0.33.0, kubectl, jq en OpenSSL.
+Het [script](spire/run.sh) maakt een tijdelijk Kubernetes 1.37-cluster met
+een eigen kubeconfig. De kind-node is een Docker-container met uitgebreide
+rechten. Het script gebruikt geen bestaand cluster.
+
+Twee processen delen een pod en de socket van de SPIRE Workload API. Eerst
+krijgt de rapporttaak geen identiteit. Na registratie van Unix-UID 10001
+krijgt de taak een X.509-SVID voor `spiffe://lab.test/reports`. De andere
+taak met UID 10002 krijgt `PermissionDenied`. Na verwijdering van de
+registratie en synchronisatie van de agent stopt de uitgifte. Het script
+verwijdert na afloop het cluster en de tijdelijke clientimage.
+
+SPIRE 1.16.1 gebruikt een eenmalig aanmeldtoken en de vooraf opgehaalde
+vertrouwensketen. De controle gebruikt de Unix-identiteit binnen de pod.
+Validatie van Kubernetes-serviceaccounts, intrekking van een bestaand
+certificaat en cloudtoegang met dat certificaat vallen buiten deze proef.
+
 ## Nog niet gevalideerd
 
-Azure Blob Storage, AWS S3, Kubernetes, SPIFFE/SPIRE, OpenBao.
+Azure Blob Storage, AWS S3 en OpenBao voor deze rapporttaak.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)

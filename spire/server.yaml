@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: config}
+data:
+  server.conf: |
+    server {
+      bind_address = "0.0.0.0"
+      bind_port = "8081"
+      trust_domain = "lab.test"
+      data_dir = "/tmp/server"
+      ca_subject = { country = ["NL"], organization = ["Lab"], common_name = "Lab" }
+    }
+    plugins {
+      DataStore "sql" {
+        plugin_data {
+          database_type = "sqlite3"
+          connection_string = "/tmp/entries.sqlite3"
+        }
+      }
+      NodeAttestor "join_token" { plugin_data {} }
+      KeyManager "memory" { plugin_data {} }
+    }
+  agent.conf: |
+    agent {
+      data_dir = "/tmp/agent"
+      socket_path = "/work/agent.sock"
+      trust_domain = "lab.test"
+      server_address = "server"
+      server_port = 8081
+      trust_bundle_path = "/boot/bundle"
+      join_token_file = "/boot/token"
+    }
+    plugins {
+      NodeAttestor "join_token" { plugin_data {} }
+      KeyManager "memory" { plugin_data {} }
+      WorkloadAttestor "unix" { plugin_data {} }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata: {name: server}
+spec:
+  selector: {app: server}
+  ports: [{port: 8081}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: server
+  labels: {app: server}
+spec:
+  automountServiceAccountToken: false
+  securityContext: {fsGroup: 10000}
+  containers:
+    - name: server
+      image: ghcr.io/spiffe/spire-server:1.16.1@sha256:8b10b89e4bde50ffb6ea9c0881e0a9de43d44cbfab597ef438c864801a2bafff
+      args: ["-config", "/config/server.conf"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsUser: 10000
+      readinessProbe:
+        tcpSocket: {port: 8081}
+        periodSeconds: 2
+      volumeMounts:
+        - {name: config, mountPath: /config, readOnly: true}
+        - {name: storage, mountPath: /tmp}
+  volumes:
+    - name: storage
+      emptyDir: {}
+    - name: config
+      configMap: {name: config}

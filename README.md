@@ -33,7 +33,7 @@ Keycloak service accounts stand in for the actors, including people. The demo co
 
 ## Local test results
 
-The local run passed 29 tests. The demo produced these decisions.
+All 92 tests passed. The standard demo produced these decisions.
 
 ```text
 01  ALLOW  Assigned report processed.
@@ -68,8 +68,26 @@ reports. The simulator made no S3 requests.
 
 [See the measurements and repeat the checks](CLOUD.md)
 
+## Which process gets a workload identity?
+
+Run `make spire` with Docker, Bash, kind 0.33.0, kubectl, jq and OpenSSL.
+The [script](spire/run.sh) creates a disposable Kubernetes 1.37 cluster with
+its own kubeconfig. Like other kind clusters, it uses a privileged Docker node.
+It does not deploy to an existing cluster.
+
+Two processes share a pod and the SPIRE Workload API socket. Initially
+the reporting job is refused. Registering Unix UID 10001 lets it obtain
+an X.509-SVID for `spiffe://lab.test/reports`. UID 10002 gets
+`PermissionDenied`. Removing the entry stops new issuance after the agent
+syncs. The script removes the cluster and its temporary client image on exit.
+
+SPIRE 1.16.1 uses a one-time join token and a pinned trust bundle in this lab.
+The selector checks a Unix identity within the pod. Kubernetes service-account
+attestation, invalidation of an existing certificate and cloud file access
+with that certificate remain outside this check.
+
 ## Untested integrations
 
-Azure Blob Storage, AWS S3, Kubernetes, SPIFFE/SPIRE, OpenBao.
+Azure Blob Storage, AWS S3 and OpenBao for this reporting job.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)
