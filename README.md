@@ -58,6 +58,12 @@ The same token worked in both scheduled windows. Between them and after early
 removal, Azure refused C-17. C-18 remained inaccessible throughout.
 [Compare the four checks](CLOUD.md#azure-blob-storage).
 
+## Amazon S3
+
+One GitHub session read C-17, lost access when the window closed, read it again
+in the next window and lost access after policy removal. S3 denied C-18 at all
+four checks. [Inspect the live test and reproduce it](CLOUD.md#amazon-s3).
+
 ## AWS federation
 
 AWS issued a temporary session to the approved GitHub workflow. A job that ran
@@ -94,6 +100,6 @@ with that certificate remain outside this check.
 
 ## Untested integrations
 
-AWS S3 and OpenBao for this reporting job.
+OpenBao for this reporting job.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)

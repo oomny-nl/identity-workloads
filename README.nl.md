@@ -58,6 +58,12 @@ Hetzelfde token werkte in beide geplande perioden. Tussendoor en na vervroegde
 intrekking weigerde Azure de toegang tot C-17. C-18 bleef afgeschermd.
 [Vergelijk de vier metingen](CLOUD.nl.md#azure-blob-storage).
 
+## Amazon S3
+
+Eén GitHub-sessie las C-17, verloor toegang toen de termijn verstreek, las het
+bestand opnieuw in de tweede termijn en verloor toegang na intrekking. S3 weigerde
+C-18 bij alle vier de controles. [Bekijk en herhaal de proef](CLOUD.nl.md#amazon-s3).
+
 ## AWS-federatie
 
 AWS gaf de goedgekeurde GitHub-workflow een tijdelijke sessie. Een taak die dezelfde
@@ -95,6 +101,6 @@ certificaat en cloudtoegang met dat certificaat vallen buiten deze proef.
 
 ## Nog niet gevalideerd
 
-AWS S3 en OpenBao voor deze rapporttaak.
+OpenBao voor deze rapporttaak.
 
 IAM 2027 · Trends 2, 3, 6, 7 · [Apache-2.0](LICENSE)

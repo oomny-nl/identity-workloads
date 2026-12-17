@@ -83,7 +83,45 @@ python3 aws_simulation.py --profile my-lab --region eu-north-1
 The [script](aws_simulation.py) checks both entries in `ResourceSpecificResults`.
 An aggregate denial alone can hide a successful decision for C-17.
 The simulation creates no bucket, attaches no policy and measures no revocation delay.
-The live S3 check remains outstanding.
+
+## Amazon S3
+
+On 17 December 2026 [run 50058669772](https://github.com/oomny-nl/identity-workloads/actions/runs/50058669772)
+at `6a66a2e` used AWS CLI 2.42.5. CloudTrail recorded one 900-second GitHub
+OIDC session at 13:00:35 UTC. Its temporary role could only read C-17.
+
+| UTC | Policy state | C-17 | C-18 |
+| --- | --- | --- | --- |
+| 13:00:38 | First window | Exact match | AccessDenied |
+| 13:02:00 | Expired at 13:01:48 | AccessDenied | AccessDenied |
+| 13:03:10 | Reopened after 13:02:48 | Exact match | AccessDenied |
+| 13:04:30 | Policy removed at 13:03:54 | AccessDenied | AccessDenied |
+
+The final sample was 36 seconds after AWS acknowledged removal. The exact
+transition is unknown. The second window would otherwise have lasted until
+13:15:08. The owner verified both files again before cleanup. The first attempt
+stopped before sampling because two settings were missing in the called workflow.
+
+### Repeat the S3 test
+
+1. Use a private Standard bucket in `eu-north-1` with all four public access blocks.
+   Upload only `C-17.csv` and `C-18.csv` and compare both as the owner. Each contains
+   `case,total`, then `C-17,17` or `C-18,18`, both lines ending in LF.
+2. Use a separate role named `iam2027-s3-` followed by 14 random lowercase hex digits.
+   Reuse only the provider and [trust conditions](#repeat-the-aws-check) with workflow
+   `Check synthetic reports` and job reference
+   `OWNER/REPO/.github/workflows/aws-files.yml@refs/heads/main`.
+   Give this role only `s3:GetObject` for the exact C-17 object ARN.
+3. Choose a UTC deadline T about two minutes ahead. Use two allow statements on
+   `aws:CurrentTime`, one before T and one after T+60 s and before T+800 s.
+   Set environment secrets `ROLE_ARN` and `LAB_STORE` (bucket name beginning with
+   `iamlab` plus 3 to 18 lowercase letters or digits). Keep `FEDERATION_ROLE_ARN` separate.
+4. Dispatch [cloud.yml](.github/workflows/cloud.yml) on private `main` with
+   `platform=aws` and `access_deadline` set to T in Unix seconds. Remove the inline
+   policy around T+125 s and record the time AWS acknowledges removal. Compare it
+   with the final [sample](aws_windows.py). A skipped job proves nothing.
+5. Even on failure, remove both temporary secrets, policy and role. Recheck both
+   objects as the owner, then delete them and the bucket. S3 charges may apply.
 
 ## Azure Blob Storage
 
@@ -227,6 +265,9 @@ when a withdrawn file permission takes effect.
 [expiry]: https://github.com/oomny-nl/identity-workloads/actions/runs/49884109734
 
 ## Run the combined file check
+
+For the timed S3 test, use the [dedicated instructions](#amazon-s3). The one-off
+AWS check below uses a direct job with a different trust boundary.
 
 Prepare two synthetic objects named `C-17.csv` and `C-18.csv`. The first must contain
 `case,total\nC-17,17\n` with LF newlines. Verify both objects independently before the run.

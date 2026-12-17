@@ -84,7 +84,49 @@ python3 aws_simulation.py --profile my-lab --region eu-north-1
 Het [script](aws_simulation.py) controleert beide resultaten in `ResourceSpecificResults`.
 De overkoepelende weigering kan verhullen dat C-17 wel is toegestaan.
 De simulatie maakt geen bucket, koppelt geen beleid en meet geen intrekkingstijd.
-De opslagproef met S3 staat nog open.
+
+## Amazon S3
+
+Op 17 december 2026 gebruikte [uitvoering 50058669772](https://github.com/oomny-nl/identity-workloads/actions/runs/50058669772)
+op `6a66a2e` AWS CLI 2.42.5. CloudTrail registreerde om 13:00:35 UTC één
+GitHub-sessie via OIDC van 900 seconden. De tijdelijke rol mocht alleen C-17 lezen.
+
+| UTC | Toegangsregel | C-17 | C-18 |
+| --- | --- | --- | --- |
+| 13:00:38 | Eerste termijn | Inhoud klopt | AccessDenied |
+| 13:02:00 | Verlopen om 13:01:48 | AccessDenied | AccessDenied |
+| 13:03:10 | Opnieuw geldig na 13:02:48 | Inhoud klopt | AccessDenied |
+| 13:04:30 | Beleid verwijderd om 13:03:54 | AccessDenied | AccessDenied |
+
+De laatste meting volgde 36 seconden nadat AWS de verwijdering bevestigde.
+Het precieze omslagpunt is onbekend. De tweede termijn zou anders tot 13:15:08
+lopen. De eigenaar controleerde beide bestanden opnieuw vóór het opruimen.
+De eerste poging stopte vóór de meting doordat twee instellingen ontbraken
+in de aangeroepen workflow.
+
+### De S3-proef herhalen
+
+1. Gebruik in `eu-north-1` één besloten bucket met S3 Standard en alle vier de
+   blokkades voor publieke toegang. Plaats alleen `C-17.csv` en `C-18.csv` en
+   controleer beide als eigenaar. De eerste regel is `case,total`, de tweede
+   `C-17,17` of `C-18,18`. Sluit beide regels af met LF.
+2. Maak een aparte rol met naam `iam2027-s3-` en 14 willekeurige hexadecimale
+   tekens in kleine letters. Hergebruik alleen de provider en de
+   [vertrouwensvoorwaarden](#de-aws-proef-herhalen) met
+   workflow `Check synthetic reports` en taakverwijzing
+   `OWNER/REPO/.github/workflows/aws-files.yml@refs/heads/main`.
+   Sta uitsluitend `s3:GetObject` toe voor de exacte object-ARN van C-17.
+3. Kies een eindtijd T ongeveer twee minuten vooruit. Geef via `aws:CurrentTime`
+   toegang vóór T en opnieuw na T+60 s tot T+800 s. Bewaar `ROLE_ARN` en
+   `LAB_STORE` als geheimen van de GitHub-omgeving. De bucketnaam begint met
+   `iamlab` gevolgd door 3 tot 18 kleine letters of cijfers. Laat `FEDERATION_ROLE_ARN` staan.
+4. Start [cloud.yml](.github/workflows/cloud.yml) op de private `main` met
+   `platform=aws` en T als `access_deadline` in Unix-seconden. Verwijder het inlinebeleid
+   rond T+125 s. Vergelijk het tijdstip van de AWS-bevestiging met de laatste
+   [meting](aws_windows.py). Een overgeslagen taak levert geen bewijs.
+5. Verwijder ook bij fouten beide tijdelijke geheimen, het beleid en de rol.
+   Controleer als eigenaar beide bestanden opnieuw en verwijder ze met de bucket.
+   Voor S3 kunnen kosten gelden.
 
 ## Azure Blob Storage
 
@@ -237,6 +279,10 @@ dus niet hoe snel het intrekken van een bestandsrecht doorwerkt.
 [expiry]: https://github.com/oomny-nl/identity-workloads/actions/runs/49884109734
 
 ## De gecombineerde bestandsproef uitvoeren
+
+Gebruik voor S3 met een tijdslimiet de [aparte instructies](#amazon-s3).
+De eenmalige AWS-controle hieronder gebruikt een directe taak met andere
+vertrouwensvoorwaarden.
 
 Maak twee besloten testbestanden `C-17.csv` en `C-18.csv`. Het eerste bevat
 `case,total\nC-17,17\n` met LF-regeleinden. Controleer vooraf beide bestanden.
