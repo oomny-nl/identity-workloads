@@ -230,12 +230,24 @@ letters of cijfers. Gebruik in Azure de container reports, in AWS en Google de h
 Beperk de koppeling tot deze repository en de gekozen omgeving. Laat alleen main toe.
 Controleer eerst kosten en rechten. Vul voor Google de bucketnaam in bij `LAB_STORE`
 en vink `federation_only` uit. Gebruik voor AWS en Azure **Check synthetic reports**
-met omgevingsvariabelen. Controleer of de repository de aanmeldactie van de leverancier toestaat.
+in een besloten kopie. Bewaar identificaties en `LAB_STORE` als geheimen van de gekozen
+GitHub-omgeving en gebruik een variabele voor `REGION`. GitHub geeft per taak een OIDC-token uit.
 Bewaar de link naar de geslaagde uitvoering en de samenvatting. Die vermeldt het platform,
 de CLI-versie, de UTC-tijd, de commit, het uitvoeringsnummer, de poging en beide beslissingen.
 Accountnamen en opslaglocaties blijven buiten de samenvatting. Een ontbrekend bestand, een
 onverwacht antwoord of onjuiste inhoud laat de controle falen. Houd ruwe logboeken privé.
 Meet het verlopen en intrekken van rechten apart. Verwijder testrechten en bestanden na afloop.
+
+### Afloop en intrekking in Azure controleren
+
+Vul bij `access_deadline` een Unix-tijdstip T in, ongeveer vier minuten in de toekomst.
+Beperk Storage Blob Data Reader tot de container reports. Sluit het opvragen van de
+bestandslijst uit. Sta alleen het exacte pad `C-17.csv` toe vóór T of tussen T+60 en
+T+900 seconden. Verwijder de roltoewijzing op T+125 en noteer de werkelijke UTC-tijd.
+De runner gebruikt één token. Hij controleert beide bestanden vóór afloop, op T+10 en T+80
+en vanaf T+160 tot de eerste expliciete weigering vóór T+720. Vergelijk die weigering
+met het verwijderingslog. De meetmomenten geven geen exacte doorlooptijd.
+Verwijder de federatie en de testmiddelen ook als de proef mislukt.
 
 [wif]: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
 [iam]: https://docs.aws.amazon.com/cli/latest/reference/iam/simulate-custom-policy.html

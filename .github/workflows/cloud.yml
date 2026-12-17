@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   read:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event.repository.private
     runs-on: ubuntu-latest
     environment: ${{ inputs.platform }}
     timeout-minutes: 20
@@ -26,22 +26,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - if: inputs.platform == 'azure'
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+      - name: Request a short-lived identity for the selected environment
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          PLATFORM: ${{ inputs.platform }}
         with:
-          client-id: ${{ secrets.CLIENT_ID || vars.CLIENT_ID }}
-          tenant-id: ${{ secrets.TENANT_ID || vars.TENANT_ID }}
-          subscription-id: ${{ secrets.SUBSCRIPTION_ID || vars.SUBSCRIPTION_ID }}
-      - if: inputs.platform == 'aws'
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
-        with:
-          role-to-assume: ${{ vars.ROLE_ARN }}
-          aws-region: ${{ vars.REGION }}
+          script: |
+            const fs = require('node:fs')
+            const audience = process.env.PLATFORM === 'azure'
+              ? 'api://AzureADTokenExchange' : 'sts.amazonaws.com'
+            const dir = fs.mkdtempSync(process.env.RUNNER_TEMP + '/file-check-')
+            core.exportVariable('FILE_CHECK_DIR', dir)
+            const id = await core.getIDToken(audience)
+            fs.writeFileSync(dir + '/identity', id, { mode: 0o600, flag: 'wx' })
+      - name: Sign in with the temporary Azure identity
+        if: inputs.platform == 'azure'
+        env:
+          CLIENT_ID: ${{ secrets.CLIENT_ID || vars.CLIENT_ID }}
+          TENANT_ID: ${{ secrets.TENANT_ID || vars.TENANT_ID }}
+          SUBSCRIPTION_ID: ${{ secrets.SUBSCRIPTION_ID || vars.SUBSCRIPTION_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AZURE_CONFIG_DIR="$FILE_CHECK_DIR/azure"
+          echo "AZURE_CONFIG_DIR=$AZURE_CONFIG_DIR" >> "$GITHUB_ENV"
+          az login --service-principal -u "$CLIENT_ID" -t "$TENANT_ID" \
+            --federated-token "$(<"$FILE_CHECK_DIR/identity")" --allow-no-subscriptions -o none
+          az account set --subscription "$SUBSCRIPTION_ID"
       - name: Verify the assigned file and the boundary
         if: inputs.access_deadline == ''
         env:
           LAB_STORE: ${{ secrets.LAB_STORE || vars.LAB_STORE }}
           PLATFORM: ${{ inputs.platform }}
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ env.FILE_CHECK_DIR }}/identity
+          AWS_ROLE_ARN: ${{ secrets.ROLE_ARN || vars.ROLE_ARN }}
+          AWS_REGION: ${{ vars.REGION }}
         run: python cloud.py
       - name: Check both reports in four windows with one Azure token
         if: inputs.platform == 'azure' && inputs.access_deadline != ''
@@ -81,3 +100,10 @@ jobs:
               printf '\nCompare the last denial with the role removal log.\n'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && env.FILE_CHECK_DIR != ''
+        name: Remove the job's identity and CLI cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$FILE_CHECK_DIR" == "$RUNNER_TEMP"/file-check-?????? ]]
+          python -c 'import os, shutil; shutil.rmtree(os.environ["FILE_CHECK_DIR"])'

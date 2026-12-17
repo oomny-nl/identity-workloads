@@ -222,12 +222,24 @@ AWS or Google. Keep the two fixtures private.
 Bind federation to this repository and the selected environment. Restrict deployments to main.
 Check cost limits and permissions first. For Google, set `LAB_STORE` to the bucket name
 and clear `federation_only`. For AWS or Azure, run **Check synthetic reports** with
-environment variables and verify that the repository permits the provider's login action.
+the selected environment in a private copy. Use environment secrets for identifiers and
+`LAB_STORE`, and a variable for `REGION`. GitHub issues the OIDC assertion to a single job.
 Keep the link to the successful run and its summary. The summary records the platform, CLI
 version, UTC time, commit, run, attempt and both file decisions. It omits account and storage
 names. A missing file, unexpected response or wrong content fails the check. Keep raw logs private.
 Verify expiry and revocation separately before making claims about them. Remove the fixture
 permissions and files when the lab ends.
+
+### Check Azure expiry and removal
+
+Set `access_deadline` to a Unix timestamp T about four minutes ahead. Scope Storage Blob
+Data Reader to the reports container. Use an Azure role condition that excludes listing,
+matches the exact blob path `C-17.csv` and allows reads only before T or between T+60
+and T+900 seconds. Delete the role assignment at T+125 and record the actual UTC time.
+The runner reuses one token. It checks both files before expiry, at T+10 and T+80,
+then from T+160 until the first explicit denial before T+720. A denial after removal
+counts only when corroborated by the deletion record. These are samples, not exact
+propagation times. Remove the federation and all test resources even if the run fails.
 
 [wif]: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
 [iam]: https://docs.aws.amazon.com/cli/latest/reference/iam/simulate-custom-policy.html
