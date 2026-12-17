@@ -19,7 +19,9 @@ permissions:
   contents: read
 jobs:
   google:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && github.event.repository.private
     runs-on: ubuntu-latest
     environment: google
     timeout-minutes: 15

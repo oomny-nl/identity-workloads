@@ -2,13 +2,13 @@
 
 # Welk rapport mag de taak lezen?
 
-[English](README.md) · [Alle demo’s](https://github.com/oomny-nl/identity-2027/blob/main/README.nl.md)
+[English](README.md) · [Alle demo’s](https://github.com/oomny-nl/.github/blob/main/profile/README.nl.md)
 
 Een achtergrondtaak leest een fictief CSV-bestand. De hash moet kloppen. Een ander rapport, een taak zonder eigenaar en een verlopen of ingetrokken recht leiden elk tot een weigering.
 
-[Bekijk de samenvatting · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/identity-workloads.nl.mp4) · [Lees de stappen](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/identity-workloads.nl.json)
+[Bekijk de samenvatting · 64 s](walkthroughs/identity-workloads.nl.mp4) · [Lees de stappen](walkthroughs/identity-workloads.nl.md)
 
-![De stappen van de lokale proef · identity-workloads](walkthrough.nl.gif)
+[![De stappen van de lokale proef · identity-workloads](walkthrough.nl.gif)](walkthroughs/identity-workloads.nl.mp4)
 
 ## Zelf uitvoeren
 
