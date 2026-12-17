@@ -151,6 +151,22 @@ or an invalid token fails the check.
    confirms that Google explicitly attributed the refusal to expiry.
    This optional check takes about 11 runner minutes and makes no storage requests.
 
+### Does a file grant end while the token is still valid?
+
+For this optional check, clear both checkboxes in `google.yml`. Set `access_deadline`
+to a Unix timestamp T about three minutes ahead. Set the environment secret
+`LAB_STORE` to the private test bucket. Verify both files as owner first.
+Grant the federated account object read access only to C-17 before T and from
+T+60 until T+900 seconds. Remove this binding at T+120. Keep both files in
+place until the job finishes. Record the removal time and verify both objects
+again as owner before cleanup. The job cannot change permissions.
+
+The runner reuses one token. C-17 must return the expected bytes initially
+and at T+70. It must return HTTP 403 at T+10 and T+225. C-18 must give HTTP
+403 every time. Compare the last refusal with the owner's removal record.
+A token failure or missing file fails the job. Remove the bucket and temporary
+secret afterwards. Leave the field empty to run the original checks.
+
 ### When did Google reject the token?
 
 On 16 December 2026 the [federated job][expiry] requested one 600-second token

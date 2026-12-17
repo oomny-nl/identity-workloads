@@ -156,6 +156,24 @@ ongemoeid. Bij een time-out, ontbrekende rolverwijzing of ongeldig token faalt d
    het verlopen van het token als reden gaf. Deze proef gebruikt ongeveer
    11 minuten op de runner en doet geen opslagaanvragen.
 
+### Vervalt het bestandsrecht terwijl het token geldig blijft?
+
+Zet voor deze optionele proef beide vinkjes in `google.yml` uit. Vul bij
+`access_deadline` een Unix-tijdstip T in, ongeveer drie minuten in de toekomst.
+Zet de naam van de besloten testbucket in het omgevingsgeheim `LAB_STORE`.
+Controleer als eigenaar beide bestanden. Geef het federatieve account alleen
+leesrecht op C-17 tot T en van T+60 tot T+900 seconden. Verwijder deze
+toewijzing op T+120 en noteer het tijdstip. Laat beide bestanden staan tot
+de taak klaar is. Controleer ze dan nogmaals als eigenaar vóór het opruimen.
+De taak zelf kan geen rechten wijzigen.
+
+De runner gebruikt steeds hetzelfde token. C-17 moet bij aanvang en op T+70
+de verwachte inhoud geven, op T+10 en T+225 een HTTP 403. C-18 moet alle
+vier keer HTTP 403 geven. Vergelijk de laatste weigering met het tijdstip
+van intrekking. Een tokenfout of ontbrekend bestand laat de proef mislukken.
+Verwijder daarna de bucket en het tijdelijke geheim. Laat het veld leeg
+voor de oorspronkelijke controles.
+
 ### Wanneer weigerde Google het token?
 
 Op 16 december 2026 vroeg de [GitHub-taak met federatie][expiry] één token voor

@@ -10,6 +10,10 @@ on:
         description: Recheck one token after 11 minutes without storage
         type: boolean
         default: false
+      access_deadline:
+        description: Optional first C-17 expiry (Unix seconds, requires storage mode)
+        type: string
+        default: ''
 permissions:
   id-token: write
   contents: read
@@ -21,7 +25,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Require an isolated expiry check
-        if: inputs.measure_expiry && !inputs.federation_only
+        if: (inputs.measure_expiry && !inputs.federation_only) || (inputs.access_deadline != '' && inputs.federation_only)
         run: exit 1
       - if: inputs.measure_expiry || !inputs.federation_only
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -74,7 +78,7 @@ jobs:
             echo 'This step verifies federation. Only a file check can prove storage access.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Verify Google Storage file access
-        if: '!inputs.federation_only'
+        if: "!inputs.federation_only && inputs.access_deadline == ''"
         env:
           LAB_STORE: ${{ secrets.LAB_STORE }}
           PLATFORM: google
@@ -88,6 +92,15 @@ jobs:
             echo '- C-18.csv · access denied'
             echo 'Expiry and revocation require separate tests.'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check four access decisions with one Google access token
+        if: "!inputs.federation_only && inputs.access_deadline != ''"
+        env:
+          LAB_STORE: ${{ secrets.LAB_STORE }}
+          ACCESS_DEADLINE: ${{ inputs.access_deadline }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcloud auth print-access-token | python3 google_windows.py
       - name: Remove temporary Google credentials
         if: always()
         shell: bash

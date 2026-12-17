@@ -1,0 +1,57 @@
+"""Protocol and timing failures must not produce evidence of a revoked grant."""
+
+from unittest.mock import Mock
+
+import pytest
+
+import google_windows as lab
+from cloud import EXPECTED
+
+DENIED = b'{"error":{"code":403,"errors":[{"reason":"forbidden"}]}}'
+
+
+@pytest.mark.parametrize(
+    "status,data",
+    [(200, b""), (401, DENIED), (404, DENIED), (403, b"{}"), (403, DENIED.replace(b"403", b"429"))],
+)
+def test_invalid_response(monkeypatch, status, data):
+    connection = Mock()
+    connection.getresponse.return_value = Mock(status=status, read=lambda _: data)
+    monkeypatch.setattr(lab.http.client, "HTTPSConnection", lambda *a, **kw: connection)
+    with pytest.raises((ValueError, KeyError)):
+        lab.read("iamlabtest", "C-17", "synthetic")
+    connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize("failure", [None, 0, 1, 2, 4, 6, 7])
+def test_windows(monkeypatch, failure):
+    clock = Mock()
+    clock.time.return_value = 1800000000
+    clock.sleep.side_effect = lambda seconds: setattr(
+        clock.time, "return_value", clock.time.return_value + seconds
+    )
+    monkeypatch.setattr(lab, "time", clock)
+    connection = Mock()
+    monkeypatch.setattr(lab.http.client, "HTTPSConnection", lambda *a, **kw: connection)
+    allow = Mock(status=200, read=lambda _: EXPECTED)
+    deny = Mock(status=403, read=lambda _: DENIED)
+    results = [allow, deny, deny, deny, allow, deny, deny, deny]
+    if failure is not None:
+        results[failure] = deny if results[failure] is allow else allow
+    connection.getresponse.side_effect = results
+    if failure is not None:
+        with pytest.raises(ValueError):
+            lab.measure("iamlabtest", "1800000100", "synthetic")
+        return
+    lab.measure("iamlabtest", "1800000100", "synthetic")
+    assert connection.request.call_count == 8
+    assert clock.time.return_value == 1800000325
+    for call in connection.request.call_args_list:
+        assert call.kwargs["headers"]["Authorization"] == "Bearer synthetic"
+
+
+@pytest.mark.parametrize("value", ["", "tomorrow", "1800000000", "1800000261"])
+def test_deadline(monkeypatch, value):
+    monkeypatch.setattr(lab.time, "time", lambda: 1800000000)
+    with pytest.raises(ValueError, match="before expiry"):
+        lab.measure("iamlabtest", value, "synthetic")
